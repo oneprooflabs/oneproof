@@ -86,12 +86,17 @@ export const me = query({
   handler: async (ctx, { token }) => {
     const player = await playerFor(ctx, token);
     if (!player) return null;
-    const sent = await ctx.db.query("transfers")
-      .withIndex("by_from", (q) => q.eq("from", player._id)).collect();
+    // One status at a time, which is how the index is ordered. Payments that are
+    // over only ever grow in number, so read just the ones that can be shown.
+    const sentAs = (status: Doc<"transfers">["status"]) => ctx.db.query("transfers")
+      .withIndex("by_from", (q) => q.eq("from", player._id).eq("status", status)).order("desc");
+    const pending = [...await sentAs("queued").collect(), ...await sentAs("proving").collect()];
+    const over = [
+      ...await sentAs("settled").take(RECEIPTS_SHOWN), ...await sentAs("failed").take(RECEIPTS_SHOWN),
+    ];
     const received = await ctx.db.query("transfers")
       .withIndex("by_to", (q) => q.eq("to", player._id)).order("desc").take(RECEIPTS_SHOWN);
-    const pending = sent.filter(({ status }) => status === "queued" || status === "proving");
-    const recent = [...sent, ...received]
+    const recent = [...pending, ...over, ...received]
       .sort((a, b) => b._creationTime - a._creationTime)
       .slice(0, RECEIPTS_SHOWN);
     const handles = new Map<Id<"players">, string>();
