@@ -4,6 +4,7 @@
 //! The process keeps nothing between rounds. The backend stores the chain, the
 //! wallets and their notes, and hands back what the next round needs.
 
+use std::collections::HashSet;
 use std::io::{Read as _, Write};
 use std::path::Path;
 use std::time::Instant;
@@ -12,6 +13,7 @@ use rand::rngs::StdRng;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::hex;
 use crate::race::{self, House, Showdown, Times, millis};
 use crate::store::Store;
 use crate::tachyon::{self, App, Block, Chain, Error, Keys, MAX_INPUTS, Note, Order, OwnedNote};
@@ -36,7 +38,7 @@ struct Transfer {
     inputs: Vec<SavedNote>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct SavedNote {
     amount: u64,
     psi: String,
@@ -46,7 +48,7 @@ struct SavedNote {
 
 impl SavedNote {
     fn new(note: &Note, stamp: usize) -> Self {
-        let [psi, rcm] = tachyon::secrets(note).map(|bytes| hex(&bytes));
+        let [psi, rcm] = tachyon::secrets(note).map(|bytes| hex::encode(&bytes));
         Self {
             amount: note.value.into(),
             psi,
@@ -57,26 +59,13 @@ impl SavedNote {
 
     fn restore(&self, owner: &Keys) -> Result<OwnedNote, Error> {
         Ok(OwnedNote {
-            note: owner.restore(self.amount, [unhex(&self.psi)?, unhex(&self.rcm)?])?,
+            note: owner.restore(
+                self.amount,
+                [hex::decode(&self.psi)?, hex::decode(&self.rcm)?],
+            )?,
             stamp: self.stamp,
         })
     }
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn unhex(text: &str) -> Result<[u8; 32], Error> {
-    let digits = text.as_bytes();
-    if digits.len() != 64 || !text.is_ascii() {
-        return Err("expected 64 hex digits".into());
-    }
-    let mut bytes = [0; 32];
-    for (index, byte) in bytes.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16)?;
-    }
-    Ok(bytes)
 }
 
 fn tell(out: &mut impl Write, event: Value) -> Result<(), Error> {
@@ -99,17 +88,17 @@ fn play(app: &App<'_>, job: &Job, store: &Store, out: &mut impl Write) -> Result
     let rng = &mut tachyon::new_rng();
     let mut chain = store.load()?;
 
-    let mut orders = player_orders(rng, &job.payments)?;
-    let house = House::new(rng, job.house);
+    let mut orders = player_orders(rng, &chain, &job.payments)?;
+    let house = House::new(rng, job.house)?;
     let wallets: Vec<(Keys, Vec<Note>)> = (0..job.wallets)
         .map(|_| {
             let keys = Keys::random(rng);
             let notes = (0..job.notes_per_wallet)
                 .map(|_| keys.note(rng, job.note_credits))
-                .collect();
-            (keys, notes)
+                .collect::<Result<_, _>>()?;
+            Ok((keys, notes))
         })
-        .collect();
+        .collect::<Result<_, Error>>()?;
     let minted: Vec<_> = (wallets.iter().flat_map(|(_, notes)| notes))
         .chain(&house.notes)
         .copied()
@@ -117,13 +106,13 @@ fn play(app: &App<'_>, job: &Job, store: &Store, out: &mut impl Write) -> Result
     let mut stamp = 0;
     if !minted.is_empty() {
         stamp = chain.mint(&minted)?;
-        orders.extend(house.orders(rng, stamp));
+        orders.extend(house.orders(rng, stamp)?);
     }
     let wallets: Vec<_> = wallets
         .iter()
         .map(|(keys, notes)| {
             let notes: Vec<_> = notes.iter().map(|n| SavedNote::new(n, stamp)).collect();
-            json!({ "key": hex(&keys.to_bytes()), "notes": notes })
+            json!({ "key": hex::encode(&keys.to_bytes()), "notes": notes })
         })
         .collect();
 
@@ -156,7 +145,7 @@ fn play(app: &App<'_>, job: &Job, store: &Store, out: &mut impl Write) -> Result
         .take(job.payments.len())
         .map(|(order, payment)| {
             let [paid, change] = [0, 1].map(|index| SavedNote::new(&order.outputs[index], stamp));
-            json!({ "paid": paid, "change": change, "txid": hex(&payment.txid) })
+            json!({ "paid": paid, "change": change, "txid": hex::encode(&payment.txid) })
         })
         .collect();
     let settled = json!({
@@ -183,25 +172,39 @@ fn play(app: &App<'_>, job: &Job, store: &Store, out: &mut impl Write) -> Result
     tell(out, json!({ "event": "done", "result": result }))
 }
 
-fn player_orders(rng: &mut StdRng, transfers: &[Transfer]) -> Result<Vec<Order>, Error> {
-    let mut orders = Vec::new();
+/// Turn the players' payments into orders. Proving takes minutes, so whatever
+/// would stop the block from settling is looked for first.
+fn player_orders(
+    rng: &mut StdRng,
+    chain: &Chain,
+    transfers: &[Transfer],
+) -> Result<Vec<Order>, Error> {
+    let mut spent = HashSet::new();
+    let mut orders = Vec::with_capacity(transfers.len());
     for transfer in transfers {
-        let keys = Keys::from_bytes(unhex(&transfer.from)?);
-        let payee = Keys::from_bytes(unhex(&transfer.to)?);
-        let total: u64 = transfer.inputs.iter().map(|note| note.amount).sum();
-        if transfer.inputs.len() > MAX_INPUTS {
-            return Err("a payment spends too many notes".into());
+        if !(1..=MAX_INPUTS).contains(&transfer.inputs.len()) {
+            return Err(format!("a payment spends between 1 and {MAX_INPUTS} notes").into());
         }
-        let change = total
-            .checked_sub(transfer.amount)
+        let keys = Keys::from_bytes(hex::decode(&transfer.from)?);
+        let payee = Keys::from_bytes(hex::decode(&transfer.to)?);
+        let mut inputs = Vec::with_capacity(transfer.inputs.len());
+        let mut total: u64 = 0;
+        for saved in &transfer.inputs {
+            let input = saved.restore(&keys)?;
+            if !chain.created(&input) {
+                return Err("a payment spends a note that is not on the chain".into());
+            }
+            if !spent.insert(tachyon::secrets(&input.note)) {
+                return Err("a note is spent twice in one block".into());
+            }
+            total = (total.checked_add(saved.amount)).ok_or("a payment's notes overflow")?;
+            inputs.push(input);
+        }
+        let change = (total.checked_sub(transfer.amount))
             .ok_or("a payment spends more than its notes hold")?;
         orders.push(Order {
-            inputs: transfer
-                .inputs
-                .iter()
-                .map(|note| note.restore(&keys))
-                .collect::<Result<_, _>>()?,
-            outputs: vec![payee.note(rng, transfer.amount), keys.note(rng, change)],
+            inputs,
+            outputs: vec![payee.note(rng, transfer.amount)?, keys.note(rng, change)?],
             keys,
         });
     }
@@ -293,43 +296,77 @@ mod tests {
         let store = Store::new(&folder.0);
         let minted = settle(&store, job(1, json!([]))).unwrap();
         let wallet = &minted["wallets"][0];
-        let pay = |note: usize| {
+        let notes = &wallet["notes"];
+        let pay = |inputs: &[&Value]| {
             json!([{
-                "from": wallet["key"], "to": hex(&[7; 32]), "amount": 5,
-                "inputs": [wallet["notes"][note]],
+                "from": wallet["key"], "to": hex::encode(&[7; 32]), "amount": 5, "inputs": inputs,
             }])
         };
-        settle(&store, job(0, pay(0))).unwrap();
+        let first = settle(&store, job(0, pay(&[&notes[0]]))).unwrap();
 
         // The note is spent, which only settling finds out. By then the round
         // has minted a stamp and linked it to the others.
         let before = store.load().unwrap().to_bytes();
-        let error = settle(&store, job(1, pay(0))).unwrap_err().to_string();
+        let error = settle(&store, job(1, pay(&[&notes[0]])))
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("double spend"), "{error}");
         assert_eq!(store.load().unwrap().to_bytes(), before);
 
-        // So the wallet's other note, also from an old stamp, can still be spent.
-        let settled = settle(&store, job(0, pay(1))).unwrap();
+        // So the wallet's other note, also from an old stamp, can still be spent,
+        // and so can the change from the payment that settled.
+        let change = &first["payments"][0]["change"];
+        let settled = settle(&store, job(0, pay(&[&notes[1], change]))).unwrap();
         assert_eq!(settled["linked"], true);
         store.load_link(&mut store.load().unwrap()).unwrap();
     }
 
     #[test]
-    fn hex_round_trips() {
-        let bytes = [0xa5; 32];
-        assert_eq!(unhex(&hex(&bytes)).unwrap(), bytes);
-        assert!(unhex("zz").is_err());
-        assert!(unhex(&"é".repeat(32)).is_err());
-    }
-
-    #[test]
-    fn a_payment_cannot_exceed_its_notes() {
-        let transfer = Transfer {
-            from: hex(&[1; 32]),
-            to: hex(&[2; 32]),
-            amount: 5,
-            inputs: vec![],
+    fn a_job_that_cannot_settle_is_refused_before_proving() {
+        let rng = &mut tachyon::new_rng();
+        let (payer, payee) = (Keys::random(rng), Keys::random(rng));
+        let mut chain = Chain::new();
+        let notes = [20, 30].map(|amount| payer.note(rng, amount).unwrap());
+        let stamp = chain.mint(&notes).unwrap();
+        let [twenty, thirty] = [0, 1].map(|index| SavedNote::new(&notes[index], stamp));
+        let pay = |from: &Keys, amount: u64, inputs: &[&SavedNote]| Transfer {
+            from: hex::encode(&from.to_bytes()),
+            to: hex::encode(&payee.to_bytes()),
+            amount,
+            inputs: inputs.iter().map(|&note| note.clone()).collect(),
         };
-        assert!(player_orders(&mut tachyon::new_rng(), &[transfer]).is_err());
+        let mut refusal = |transfers: &[Transfer]| {
+            let orders = player_orders(rng, &chain, transfers);
+            orders.map_or_else(|error| error.to_string(), |_| "accepted".into())
+        };
+
+        assert_eq!(refusal(&[pay(&payer, 45, &[&twenty, &thirty])]), "accepted");
+        assert!(refusal(&[pay(&payer, 0, &[])]).contains("between 1 and 4"));
+        assert!(refusal(&[pay(&payer, 21, &[&twenty])]).contains("more than its notes hold"));
+
+        // The same note twice, in one payment and across two.
+        let twice = "a note is spent twice in one block";
+        assert_eq!(refusal(&[pay(&payer, 5, &[&twenty, &twenty])]), twice);
+        let both = [pay(&payer, 5, &[&twenty]), pay(&payer, 6, &[&twenty])];
+        assert_eq!(refusal(&both), twice);
+
+        // A wrong stamp, amount or owner makes it a note nobody published.
+        let nowhere = "a payment spends a note that is not on the chain";
+        let elsewhere = SavedNote {
+            stamp: 9,
+            ..twenty.clone()
+        };
+        assert_eq!(refusal(&[pay(&payer, 5, &[&elsewhere])]), nowhere);
+        let richer = SavedNote {
+            amount: 2_000,
+            ..twenty.clone()
+        };
+        assert_eq!(refusal(&[pay(&payer, 5, &[&richer])]), nowhere);
+        assert_eq!(refusal(&[pay(&payee, 5, &[&twenty])]), nowhere);
+        let absurd = SavedNote {
+            amount: u64::MAX,
+            ..twenty
+        };
+        assert_ne!(refusal(&[pay(&payer, 5, &[&absurd])]), "accepted");
     }
 }

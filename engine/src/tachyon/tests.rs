@@ -10,7 +10,7 @@ fn payments_settle_across_blocks() {
     let (alice, bob) = (Keys::random(rng), Keys::random(rng));
     let mut chain = Chain::new();
 
-    let minted = [alice.note(rng, 60), alice.note(rng, 40)];
+    let minted = [alice.note(rng, 60).unwrap(), alice.note(rng, 40).unwrap()];
     let stamp = chain.mint(&minted).unwrap();
     let prove = |chain: &Chain, keys: &Keys, input: (Note, usize), outputs: [Note; 2]| {
         let (note, stamp) = input;
@@ -22,18 +22,18 @@ fn payments_settle_across_blocks() {
         prove_payment(&mut new_rng(), app, &chain.snapshot(), &order).unwrap()
     };
 
-    let to_bob = bob.note(rng, 50);
+    let to_bob = bob.note(rng, 50).unwrap();
     let first = prove(
         &chain,
         &alice,
         (minted[0], stamp),
-        [to_bob, alice.note(rng, 10)],
+        [to_bob, alice.note(rng, 10).unwrap()],
     );
     let second = prove(
         &chain,
         &alice,
         (minted[1], stamp),
-        [bob.note(rng, 40), alice.note(rng, 0)],
+        [bob.note(rng, 40).unwrap(), alice.note(rng, 0).unwrap()],
     );
     let payments = [first.0, second.0];
     for payment in &payments {
@@ -65,7 +65,7 @@ fn payments_settle_across_blocks() {
         &chain,
         &bob,
         (to_bob, settled),
-        [alice.note(rng, 50), bob.note(rng, 0)],
+        [alice.note(rng, 50).unwrap(), bob.note(rng, 0).unwrap()],
     );
     let block = Block::seal(rng, app, next.1, &[next.0]).unwrap();
     block.verify(rng, app).unwrap();
@@ -83,7 +83,7 @@ fn payments_settle_across_blocks() {
         &chain,
         &alice,
         (minted[0], stamp),
-        [bob.note(rng, 60), alice.note(rng, 0)],
+        [bob.note(rng, 60).unwrap(), alice.note(rng, 0).unwrap()],
     );
     let block = Block::seal(rng, app, again.1, &[again.0]).unwrap();
     block.verify(rng, app).unwrap();

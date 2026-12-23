@@ -3,6 +3,7 @@
 mod archive;
 mod bench;
 mod checker;
+mod hex;
 mod prover;
 mod race;
 mod round;

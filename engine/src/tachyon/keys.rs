@@ -51,13 +51,13 @@ impl Keys {
         })
     }
 
-    pub fn note(&self, rng: &mut StdRng, amount: u64) -> Note {
-        Note {
+    pub fn note(&self, rng: &mut StdRng, amount: u64) -> Result<Note, Error> {
+        Ok(Note {
             pk: self.sk.derive_payment_key(),
-            value: value::Positive::try_from(amount).expect("credit amounts are small"),
+            value: value::Positive::try_from(amount).map_err(|e| format!("{e:?}"))?,
             psi: nullifier::Trapdoor::random(rng),
             rcm: note::CommitmentTrapdoor::random(rng),
-        }
+        })
     }
 }
 

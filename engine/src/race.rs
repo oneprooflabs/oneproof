@@ -94,18 +94,20 @@ pub struct House {
 }
 
 impl House {
-    pub fn new(rng: &mut StdRng, count: usize) -> Self {
+    pub fn new(rng: &mut StdRng, count: usize) -> Result<Self, Error> {
         let (payer, payee) = (Keys::random(rng), Keys::random(rng));
-        let notes = (0..count).map(|_| payer.note(rng, NOTE_CREDITS)).collect();
-        Self {
+        let notes = (0..count)
+            .map(|_| payer.note(rng, NOTE_CREDITS))
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
             payer,
             payee,
             notes,
-        }
+        })
     }
 
     /// Spend the notes, once `stamp` has published them.
-    pub fn orders(self, rng: &mut StdRng, stamp: usize) -> Vec<Order> {
+    pub fn orders(self, rng: &mut StdRng, stamp: usize) -> Result<Vec<Order>, Error> {
         let Self {
             payer,
             payee,
@@ -116,14 +118,14 @@ impl House {
             .enumerate()
             .map(|(index, note)| {
                 let amount = 1 + index as u64 % NOTE_CREDITS;
-                Order {
+                Ok(Order {
                     keys: payer.clone(),
                     inputs: vec![OwnedNote { note, stamp }],
                     outputs: vec![
-                        payee.note(rng, amount),
-                        payer.note(rng, NOTE_CREDITS - amount),
+                        payee.note(rng, amount)?,
+                        payer.note(rng, NOTE_CREDITS - amount)?,
                     ],
-                }
+                })
             })
             .collect()
     }

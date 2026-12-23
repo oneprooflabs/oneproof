@@ -23,9 +23,9 @@ pub fn run(count: usize, file: Option<&Path>) -> Result<(), Error> {
     let checkers = Checkers::start(cores, app)?;
     let rng = &mut tachyon::new_rng();
     let mut chain = Chain::new();
-    let house = House::new(rng, count);
+    let house = House::new(rng, count)?;
     let stamp = chain.mint(&house.notes)?;
-    let orders = house.orders(rng, stamp);
+    let orders = house.orders(rng, stamp)?;
 
     let start = Instant::now();
     let (payments, whole) = prover.run(chain.snapshot(), orders, |proved, merged| {

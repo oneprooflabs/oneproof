@@ -39,6 +39,7 @@ comparison. `round` handles one block for the backend and exits.
 | [`verify.rs`](../engine/src/verify.rs) | The `verify` command |
 | [`archive.rs`](../engine/src/archive.rs) | The file a block is saved in, with its payments' own proofs |
 | [`round.rs`](../engine/src/round.rs) | The `round` command and its JSON |
+| [`hex.rs`](../engine/src/hex.rs) | Keys and note secrets as text in that JSON |
 | [`store.rs`](../engine/src/store.rs) | The two files a round keeps the chain in |
 | [`race.rs`](../engine/src/race.rs) | Test payments and the comparison every command reports |
 | [`prover.rs`](../engine/src/prover.rs) | The bench's proving threads |
@@ -94,6 +95,9 @@ output, one JSON object per line:
 | `settled` | The chain is saved. Carries the new notes and transaction ids |
 | `checked` | How many separate proofs have been checked |
 | `done` | The measured result |
+
+The engine refuses a job before proving anything if a note is not on the chain, is
+spent twice in the job or does not cover its payment.
 
 A round that only mints wallets ends after `settled`. A non-zero exit code means the
 round failed, and standard error says why.

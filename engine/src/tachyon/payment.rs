@@ -109,7 +109,7 @@ pub fn prove_payment(
             )
         })
         .collect();
-    let plan = Plan::new(spends, outputs, order.keys.note(rng, 0));
+    let plan = Plan::new(spends, outputs, order.keys.note(rng, 0)?);
     let sighash = sighash(&plan.commitment()?);
     let signatures = plan
         .sign(rng, &sighash, &order.keys.sk.derive_auth_private())

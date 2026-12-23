@@ -13,7 +13,7 @@ use zcash_tachyon::{
     witness,
 };
 
-use super::{Block, Error, epoch, field, proof_error, set_poly, tachygrams};
+use super::{Block, Error, OwnedNote, epoch, field, proof_error, set_poly, tachygrams};
 
 pub(super) struct StampEntry {
     pub(super) prev: Anchor,
@@ -61,6 +61,13 @@ impl Chain {
     /// Stamps on the chain. A round adds at most two.
     pub fn len(&self) -> usize {
         self.now.stamps.len()
+    }
+
+    /// Whether the note's own stamp published it, with this owner and amount.
+    pub fn created(&self, input: &OwnedNote) -> bool {
+        let commitment = Tachygram::from(input.note.commitment());
+        (self.now.stamps.get(input.stamp))
+            .is_some_and(|stamp| stamp.tachygrams.contains(&commitment))
     }
 
     /// Whether spending notes from `stamp` needs a [`link`](Self::link) first.
