@@ -39,6 +39,7 @@ comparison. `round` handles one block for the backend and exits.
 | [`verify.rs`](../engine/src/verify.rs) | The `verify` command |
 | [`archive.rs`](../engine/src/archive.rs) | The file a block is saved in, with its payments' own proofs |
 | [`round.rs`](../engine/src/round.rs) | The `round` command and its JSON |
+| [`store.rs`](../engine/src/store.rs) | The two files a round keeps the chain in |
 | [`race.rs`](../engine/src/race.rs) | Test payments and the comparison every command reports |
 | [`prover.rs`](../engine/src/prover.rs) | The bench's proving threads |
 | [`checker.rs`](../engine/src/checker.rs) | The bench's checking threads |
@@ -74,8 +75,9 @@ action has died.
 
 ## How the backend talks to the engine
 
-The backend runs `oneproof round <folder>`. The folder holds two files, which the
-engine updates before it reports a block as settled:
+The backend runs `oneproof round <folder>`. The folder holds two files. The engine
+replaces them after a block settles and before it reports so, and leaves them alone
+if the round fails:
 
 - `chain`: every stamp and what it published.
 - `link`: the proof that connects past stamps to the newest one. It is large, and is

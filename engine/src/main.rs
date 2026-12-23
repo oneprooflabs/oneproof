@@ -6,6 +6,7 @@ mod checker;
 mod prover;
 mod race;
 mod round;
+mod store;
 mod tachyon;
 mod verify;
 
