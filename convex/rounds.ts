@@ -32,15 +32,15 @@ export const open = internalMutation({
       await ctx.db.patch(transfer._id, { status: "proving" });
     }
     if (!minting) {
-      await ctx.db.patch(game._id, { house: 0 });
       await ctx.db.patch(race._id, {
         phase: "proving", phase_at: Date.now(), payments: transfers.length + house,
       });
     }
     // If the action dies without a word, this returns its payments.
-    await ctx.scheduler.runAfter(ROUND_LIMIT_MS + 3 * 60_000, internal.rounds.fail, {
-      round, spent_ms: ROUND_LIMIT_MS,
-    });
+    const watchdog = await ctx.scheduler.runAfter(
+      ROUND_LIMIT_MS + 3 * 60_000, internal.rounds.fail, { round, spent_ms: ROUND_LIMIT_MS },
+    );
+    await ctx.db.patch(game._id, { watchdog, ...(minting ? {} : { house: 0 }) });
     return {
       transfers: transfers.map(({ _id }) => _id),
       chain: game.chain ?? null,
@@ -135,7 +135,10 @@ export const finish = internalMutation({
     if (game.round !== round || race.phase === "idle") return;
     const usage = usageNow(game.usage, Date.now());
     usage.proving_ms += spent_ms;
-    await ctx.db.patch(game._id, { usage, blocks: game.blocks + (result ? 1 : 0) });
+    if (game.watchdog) await ctx.scheduler.cancel(game.watchdog);
+    await ctx.db.patch(game._id, {
+      usage, watchdog: undefined, blocks: game.blocks + (result ? 1 : 0),
+    });
     if (result) await ctx.db.insert("blocks", { block: race.block, result });
     await ctx.db.patch(race._id, { phase: "idle", phase_at: Date.now() });
     await wake(ctx);
@@ -152,7 +155,11 @@ export const fail = internalMutation({
     usage.proving_ms += spent_ms;
     // A block that settled and then failed its comparison still counts.
     const settled = race.aggregate_ms !== null && race.phase !== "minting";
-    await ctx.db.patch(game._id, { usage, blocks: game.blocks + (settled ? 1 : 0) });
+    // Does nothing when the watchdog itself is what called this.
+    if (game.watchdog) await ctx.scheduler.cancel(game.watchdog);
+    await ctx.db.patch(game._id, {
+      usage, watchdog: undefined, blocks: game.blocks + (settled ? 1 : 0),
+    });
     for (const transfer of await proving(ctx)) {
       const { notes } = (await ctx.db.get(transfer.from))!;
       await ctx.db.patch(transfer.from, { notes: [...notes, ...transfer.inputs] });
@@ -167,5 +174,25 @@ export const fail = internalMutation({
   },
 });
 
-/** Mint the first wallets. Run once after the first deploy. */
+/** Mint the first wallets, or pick up payments left waiting by a daily limit. */
 export const start = internalMutation({ args: {}, handler: wake });
+
+/** Wipe every wallet, payment and block, and start a new chain. */
+export const restart = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const { game } = await load(ctx);
+    if (game.watchdog) await ctx.scheduler.cancel(game.watchdog);
+    for (const file of [game.chain, game.link]) if (file) await ctx.storage.delete(file);
+    for (const table of ["race", "wallets", "players", "transfers", "blocks"] as const) {
+      for (const row of await ctx.db.query(table).collect()) await ctx.db.delete(row._id);
+    }
+    // The round number and usage carry on, so an old round cannot touch the
+    // new chain and a restart cannot get around the free plan's limits.
+    await ctx.db.replace(game._id, {
+      settled: 0, players: 0, blocks: 0, house: 0, stamps: 0,
+      round: game.round + 1, usage: game.usage,
+    });
+    await wake(ctx);
+  },
+});

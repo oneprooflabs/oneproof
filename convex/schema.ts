@@ -40,6 +40,8 @@ export default defineSchema({
     house: v.number(),
     /** Goes up by one each round, so a late round cannot touch a newer one. */
     round: v.number(),
+    /** Gives up on the running round if its action dies. */
+    watchdog: v.optional(v.id("_scheduled_functions")),
     stamps: v.number(),
     chain: v.optional(v.id("_storage")),
     link: v.optional(v.id("_storage")),

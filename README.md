@@ -60,6 +60,8 @@ npx convex run rounds:start # mint the first wallets
 npm run site                # write the page to dist/
 ```
 
+To wipe everything and start a new chain, run `npx convex run rounds:restart`.
+
 Set `data-convex` in [`web/index.html`](web/index.html) to your deployment's URL,
 then host `dist/` anywhere. `vercel.json` does that on Vercel.
 

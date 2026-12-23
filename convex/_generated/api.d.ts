@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as crons from "../crons.js";
 import type * as engine from "../engine.js";
 import type * as engine_binary from "../engine_binary.js";
 import type * as game from "../game.js";
@@ -22,6 +23,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   engine: typeof engine;
   engine_binary: typeof engine_binary;
   game: typeof game;
