@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, statSync, watch } from "node:fs";
 import { createServer } from "node:net";
 import { parseEnv } from "node:util";
-import { files } from "./site-files.mjs";
+import { files, made } from "./site-files.mjs";
 
 process.chdir(new URL("..", import.meta.url).pathname);
 
@@ -62,6 +62,7 @@ Bun.serve({
     const path = new URL(request.url).pathname.slice(1) || "index.html";
     if (path === "__reload") return reloads(request, server);
     if (path === "index.html") return index();
+    if (Object.hasOwn(made, path)) return new Response(made[path], { headers: { "content-type": "image/svg+xml", "cache-control": "no-store" } });
     if (!Object.hasOwn(files, path)) return new Response("Not found", { status: 404 });
     return new Response(Bun.file(files[path]), { headers: { "cache-control": "no-store" } });
   },

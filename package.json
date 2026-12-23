@@ -12,7 +12,8 @@
     "push": "convex dev --once"
   },
   "dependencies": {
-    "convex": "^1.52.0"
+    "convex": "^1.52.0",
+    "runeicons": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

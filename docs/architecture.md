@@ -96,3 +96,5 @@ round failed, and standard error says why.
 The page is plain files with no bundler. [`site-files.mjs`](../scripts/site-files.mjs)
 lists each one and the address it is served at. The local server and the site build
 both use that list.
+[`icon-sprite.mjs`](../scripts/icon-sprite.mjs) picks the icons the page uses out of the
+Rune Icons package and serves them as one file, `/icons.svg`.

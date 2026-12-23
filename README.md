@@ -77,8 +77,9 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) to set up a clone, and
 ## License
 
 [MIT](LICENSE). Google Sans and Chelsea Market are used
-under the SIL Open Font License; see [`web/fonts`](web/fonts). Tachyon and its dependencies keep
-their own licenses.
+under the SIL Open Font License; see [`web/fonts`](web/fonts). The icons are
+[Rune Icons](https://www.runeicons.com/), under Apache 2.0. Tachyon and its dependencies
+keep their own licenses.
 
 oneproof is independent. It is not affiliated with Project Tachyon, Zcash or
 Electric Coin Co.

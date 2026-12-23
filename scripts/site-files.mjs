@@ -1,5 +1,7 @@
 // Every file of the page: the path it is served at, and where it comes from.
-const pages = ["index.html", "app.js", "dom.js", "fire.js", "format.js", "server.js", "style.css"];
+import { sprite } from "./icon-sprite.mjs";
+
+const pages = ["index.html", "app.js", "dom.js", "fire.js", "format.js", "icons.js", "server.js", "svg.js", "style.css"];
 const images = ["fire.webp", "icon.svg", "apple-icon.png", "og.png"];
 const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
 
@@ -10,3 +12,6 @@ export const files = {
   "record.json": "benchmarks/challenge-1000.json",
   "convex.js": "node_modules/convex/dist/browser.bundle.js",
 };
+
+/** Made by the build. */
+export const made = { "icons.svg": sprite() };
