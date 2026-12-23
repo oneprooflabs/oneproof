@@ -53,7 +53,7 @@ one proof all check out, and no note is spent twice.
 | --- | --- |
 | [`engine/`](engine) | The Rust engine that proves, merges and checks payments |
 | [`convex/`](convex) | The backend that stores wallets, payments and the chain |
-| [`web/`](web) | The page |
+| [`web/`](web) | The site |
 | [`benchmarks/`](benchmarks) | Recorded results |
 | [`scripts/`](scripts) | Builds, the local server and repository checks |
 | [`docs/`](docs) | Everything below |

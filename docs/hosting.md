@@ -16,7 +16,7 @@ bunx convex run rounds:start # mint the first wallets
 bun run site                 # write the page to dist/
 ```
 
-Set `data-convex` in [`web/index.html`](../web/index.html) to your deployment's URL
+Set `data-convex` in [`web/layout.html`](../web/layout.html) to your deployment's URL
 before you build the page, then host `dist/` anywhere. [`vercel.json`](../vercel.json)
 does that on Vercel.
 

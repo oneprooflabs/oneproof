@@ -93,8 +93,20 @@ round failed, and standard error says why.
 
 ## Page
 
-The page is plain files with no bundler. [`site-files.mjs`](../scripts/site-files.mjs)
-lists each one and the address it is served at. The local server and the site build
-both use that list.
-[`icon-sprite.mjs`](../scripts/icon-sprite.mjs) picks the icons the page uses out of the
+The site is plain files with no bundler. [`site-files.mjs`](../scripts/site-files.mjs)
+lists each one and the address it is served at, and puts each page inside the shared
+layout. The local server and the site build both use it.
+[`icon-sprite.mjs`](../scripts/icon-sprite.mjs) picks the icons the site uses out of the
 Rune Icons package and serves them as one file, `/icons.svg`.
+
+| File in [`web`](../web) | What is in it |
+| --- | --- |
+| [`layout.html`](../web/layout.html) | The header, the footer and the deployment's URL |
+| [`pages/`](../web/pages) | One file per address |
+| [`home.js`](../web/home.js) | What the home page does |
+| [`benchmark.js`](../web/benchmark.js) | The benchmark on the home page: the recorded run, its replay or a live block |
+| [`squares.js`](../web/squares.js) | The field of squares, one for each proof or payment |
+| [`icons.js`](../web/icons.js) | Icons drawn by a script |
+| [`server.js`](../web/server.js) | The connection to the backend |
+| [`burner.js`](../web/burner.js) | The WebGL loop, noise and colours that every fire shares |
+| [`fire.js`](../web/fire.js) | The big fire on the home page and in the footer |
