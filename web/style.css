@@ -61,6 +61,11 @@ h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.025em; }
 
 /* ── Icons ── */
 .icon { flex: none; width: 1.125rem; height: 1.125rem; }
+/* Copied: the tick grows in as the two sheets shrink away. */
+.copy-icon { display: grid; }
+.copy-icon .icon { grid-area: 1 / 1; transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.15s; }
+.copy-icon .icon + .icon, .copied .copy-icon .icon { opacity: 0; transform: scale(0.4); }
+.copied .copy-icon .icon + .icon { opacity: 1; transform: none; }
 
 /* ── Header ── */
 /* It scrolls away with the page, so nothing ever slides under it. */
@@ -111,6 +116,77 @@ main > .wrap:not(.benchmark) { padding-top: clamp(7rem, 11vw, 9rem); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.5rem; }
 .controls .hint { flex: 1 1 16rem; }
 
+/* ── Transfer ── */
+.transfer { display: grid; grid-template: "opening panel" auto "wall panel" 1fr "history history" auto / minmax(0, 1fr) 28.5rem; gap: 0 clamp(3rem, 8vw, 7rem); }
+.transfer .opening { grid-area: opening; margin-bottom: 2.5rem; }
+.wall { grid-area: wall; align-self: end; }
+.wall canvas { display: block; width: 100%; }
+.wall p { margin-top: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.panel { grid-area: panel; align-self: start; padding: 1.25rem; }
+
+/* The pill stretches: the edge in front leaves first and the one behind catches up. */
+.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 0; border-radius: 6px; background: var(--raised); }
+.switch::before { content: ""; position: absolute; inset: 4px 50% 4px 4px; border-radius: 4px; background: #fff; transition: left 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), right 0.5s cubic-bezier(0.4, 1.2, 0.4, 1); }
+.switch:has([value="chain"]:checked)::before { left: 50%; right: 4px; transition: left 0.5s cubic-bezier(0.4, 1.2, 0.4, 1), right 0.3s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.switch label { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; border-radius: 4px; color: var(--muted); font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: color 0.3s; }
+.switch label:hover { color: var(--text); }
+.switch label:has(:checked) { color: #000; }
+.switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.switch label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 5px; }
+
+.sum { padding-block: 2rem 1.25rem; text-align: center; }
+.sum .value { font-size: 5.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
+.sum p { margin-top: 0.35rem; color: var(--muted); }
+.value { position: relative; display: flex; flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.value input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; appearance: textfield; }
+.value input::-webkit-inner-spin-button { appearance: none; }
+.value input::placeholder { color: #5c5c5c; opacity: 1; }
+.at::before { content: "@"; }
+.at:has(:placeholder-shown)::before { color: #5c5c5c; }
+/* While the scramble runs it stands in for what was typed. */
+.mask { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; visibility: hidden; }
+.masked .mask { visibility: visible; }
+.masked .value input, .masked .at::before { opacity: 0; }
+
+.picks { display: flex; justify-content: center; gap: 0.5rem; }
+.picks button { min-width: 3.25rem; min-height: 2.25rem; padding: 0 0.8rem; border: 0; border-radius: 4px; background: var(--raised); color: var(--soft); font: inherit; font-size: 0.9375rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.picks button:hover { background: #fff; color: #000; }
+.picks, .funds { transition: opacity 0.25s; }
+.private :is(.picks, .funds) { opacity: 0; }
+.field { display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
+.picks + .field { margin-top: 1.75rem; border-top: 0; }
+.field label { flex: none; width: 3.75rem; color: var(--muted); }
+.field .value { align-items: center; height: 3.5rem; font-size: 1.0625rem; }
+.field .value input { height: 100%; }
+.field .mask { display: flex; align-items: center; }
+.field:focus-within label { color: var(--text); }
+.funds { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.people { flex: 0 1 100%; justify-content: start; padding: 0 0 0.9rem 3.75rem; }
+.people button { overflow: hidden; text-overflow: ellipsis; }
+.people:empty { display: none; }
+
+/* The button and the verdict share one place. */
+.action { display: grid; margin-top: 0.75rem; }
+.action > * { grid-area: 1 / 1; min-height: 3.25rem; }
+.action .button { transition: filter 0.15s, opacity 0.25s, transform 0.35s; }
+.proof { display: flex; align-items: center; justify-content: center; gap: 0.6rem; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); font-weight: 600; opacity: 0; transform: scale(0.94); pointer-events: none; transition: opacity 0.25s, transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.private .action .button { opacity: 0; transform: scale(0.94); }
+.private .proof { opacity: 1; transform: none; transition-delay: 0.15s; }
+.panel .hint { min-height: 3em; margin-top: 1rem; text-wrap: pretty; }
+
+.history { grid-area: history; margin-top: clamp(3.5rem, 7vw, 6rem); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.activity { padding-block: 0.5rem; }
+.activity li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto 5rem; align-items: center; gap: 0 1.25rem; min-height: 4.75rem; padding-block: 0.9rem; }
+.activity li + li { border-top: 1px solid var(--line); }
+.activity b { font-weight: 600; }
+.activity p, .status { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.activity .icon { color: var(--muted); }
+.activity strong { font-size: 1.375rem; letter-spacing: -0.03em; text-align: right; font-variant-numeric: tabular-nums; }
+.activity .bar { position: absolute; inset: auto 0 -1px; height: 2px; }
+.activity .bar i { transition: width 0.6s; }
+.empty { color: var(--muted); }
+
 /* ── Footer: the name, with the fire showing through ── */
 footer { margin-top: clamp(7rem, 12vw, 10rem); overflow: clip; }
 footer a:not(.button) { color: var(--muted); text-decoration: none; }
@@ -125,6 +201,12 @@ footer a:not(.button):hover { color: var(--text); }
 .wordmark span { position: relative; display: block; padding-bottom: 0.24em; text-indent: -0.05em; background: #000; color: #fff; font: italic 20.4cqw/0.87 "Chelsea Market", sans-serif; white-space: nowrap; mix-blend-mode: multiply; }
 
 @media (width >= 40rem) { .wrap { padding-inline: 1.5rem; } }
+@media (width < 56rem) {
+  .transfer { grid-template: "opening" "panel" "history" "wall" / minmax(0, 1fr); }
+  .transfer .opening { margin-bottom: 2rem; }
+  .panel { justify-self: center; width: 100%; max-width: 28.5rem; }
+  .wall { margin-top: clamp(3.5rem, 7vw, 6rem); }
+}
 @media (width < 40rem) {
   .top .wrap { gap: 1.5rem; }
   .top nav { gap: 1.25rem; }
@@ -135,6 +217,9 @@ footer a:not(.button):hover { color: var(--text); }
   .pitch p { font-size: 1rem; }
   .versus { grid-template-columns: 1fr; }
   .versus canvas { margin: 1.5rem 0 1rem; }
+  .panel { padding: 1rem; }
+  .activity li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .activity .status { grid-area: 2 / 2 / auto / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

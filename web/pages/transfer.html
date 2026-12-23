@@ -1,0 +1,50 @@
+<title>Private transfers: oneproof</title>
+<meta name="description" content="Claim 100 test credits, make a private transfer, and see what the chain sees: nothing but a valid proof.">
+<script src="/convex.js" defer></script>
+<script type="module" src="/transfer.js"></script>
+
+<main id="main">
+<section class="wrap transfer" aria-labelledby="transfer-title">
+  <div class="opening">
+    <h1 id="transfer-title">Make a private transfer</h1>
+    <p id="transfer-intro">Pick a name and you get 100 test credits to spend.</p>
+  </div>
+
+  <form class="card panel" id="desk">
+    <fieldset class="switch">
+      <legend class="hidden">Whose view of the transfer</legend>
+      <label><input type="radio" name="side" value="you" checked><svg class="icon" aria-hidden="true"><use href="/icons.svg#eye"/></svg>You see</label>
+      <label><input type="radio" name="side" value="chain"><svg class="icon" aria-hidden="true"><use href="/icons.svg#eye-off"/></svg>The chain sees</label>
+    </fieldset>
+
+    <div class="sheet" id="sheet">
+      <div class="sum" id="sum">
+        <label class="hidden" for="amount">Credits to send</label>
+        <span class="value"><input id="amount" name="amount" type="number" inputmode="numeric" min="1" step="1" placeholder="0" value="10"><span class="mask" aria-hidden="true"></span></span>
+        <p>test credits</p>
+      </div>
+      <div class="picks" id="amounts" role="group" aria-label="Quick amounts"></div>
+      <div class="field"><label for="handle">From</label><span class="value at"><input id="handle" name="handle" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourname" required><span class="mask" aria-hidden="true"></span></span><span class="funds" id="funds"></span></div>
+      <div class="field"><label for="to">To</label><span class="value at"><input id="to" name="to" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="friend"><span class="mask" aria-hidden="true"></span></span><div class="picks people" id="people" role="group" aria-label="People you know"></div></div>
+      <div class="field"><label for="message">Note</label><span class="value"><input id="message" name="message" maxlength="80" autocomplete="off" placeholder="What is it for?"><span class="mask" aria-hidden="true"></span></span></div>
+    </div>
+
+    <div class="action">
+      <button class="button ink" id="send" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons.svg#claim"/></svg><span>Claim 100 credits</span></button>
+      <p class="proof" id="proof" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#proof"/></svg>Proof valid</p>
+    </div>
+    <p class="hint" id="desk-hint" role="status">No email or password. This browser keeps your wallet.</p>
+  </form>
+
+  <div class="history" id="history" hidden>
+    <div class="row"><h2>Your transfers</h2><button class="link" id="invite" type="button">Copy my link</button></div>
+    <ul class="card activity" id="receipts"></ul>
+    <p class="empty" id="no-receipts">Nobody to send to yet? Give a friend your link and you can pay each other.</p>
+  </div>
+
+  <div class="wall">
+    <canvas id="wall-squares" aria-hidden="true"></canvas>
+    <p id="settled">Every settled transfer lights one of 1,000 squares.</p>
+  </div>
+</section>
+</main>
