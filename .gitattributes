@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Hide generated files in diffs and leave them out of the language statistics.
+convex/_generated/** linguist-generated
+Cargo.lock linguist-generated
+bun.lock linguist-generated

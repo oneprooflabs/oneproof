@@ -1,8 +1,20 @@
-/target/
-.DS_Store
-/dist/
-/.vercel/
-.env*
-.vercel
+# Dependencies
 /node_modules/
+
+# Build output
+/target/
+/dist/
 /convex/engine_binary.js
+
+# Local settings and secrets
+.env*
+.vercel/
+
+# AI files that `convex dev` can install
+/.agents/
+/.claude/
+/skills-lock.json
+/convex/_generated/ai/
+
+# Operating system
+.DS_Store

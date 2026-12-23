@@ -1,4 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/get-convex/convex-backend/refs/heads/main/npm-packages/convex/schemas/convex.schema.json",
-  "node": { "nodeVersion": "24", "defaultMemoryMb": 2048 }
+  "node": { "nodeVersion": "24", "defaultMemoryMb": 2048 },
+  "aiFiles": { "enabled": false }
 }
