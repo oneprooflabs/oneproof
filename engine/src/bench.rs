@@ -7,7 +7,7 @@ use std::time::Instant;
 use crate::checker::Checkers;
 use crate::prover::Prover;
 use crate::race::{self, House, Showdown};
-use crate::tachyon::{self, Block, Chain, Error, MAX_BLOCK_PAYMENTS};
+use crate::tachyon::{self, App, Block, Chain, Error, MAX_BLOCK_PAYMENTS};
 
 /// Race one block of test payments on every core of this machine.
 pub fn run(count: usize) -> Result<(), Error> {
@@ -15,9 +15,9 @@ pub fn run(count: usize) -> Result<(), Error> {
         return Err(format!("Pick between 1 and {MAX_BLOCK_PAYMENTS} payments.").into());
     }
     let cores = thread::available_parallelism()?.get();
-    let prover = start_prover(cores)?;
-    let checkers = Checkers::start(cores)?;
-    let app = &*tachyon::new_app()?;
+    let app = &tachyon::new_app()?;
+    let prover = start_prover(cores, app)?;
+    let checkers = Checkers::start(cores, app)?;
     let rng = &mut tachyon::new_rng();
     let mut chain = Chain::new();
     let house = House::new(rng, count);
@@ -40,11 +40,11 @@ pub fn run(count: usize) -> Result<(), Error> {
     Ok(())
 }
 
-fn start_prover(cores: usize) -> Result<Prover, Error> {
+fn start_prover(cores: usize, app: &Arc<App<'static>>) -> Result<Prover, Error> {
     const CORES_PER_WORKER: usize = 3;
     let workers = match std::env::var("ONEPROOF_WORKERS") {
         Ok(value) => value.parse()?,
         Err(_) => cores.div_ceil(CORES_PER_WORKER),
     };
-    Prover::start(workers.max(1), CORES_PER_WORKER.min(cores))
+    Prover::start(workers.max(1), CORES_PER_WORKER.min(cores), app)
 }

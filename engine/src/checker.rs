@@ -9,7 +9,7 @@ use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::tachyon::{self, Error, Payment};
+use crate::tachyon::{self, App, Error, Payment};
 
 /// Payments to check, handed out one at a time.
 struct Batch {
@@ -24,17 +24,17 @@ pub struct Checkers {
 
 impl Checkers {
     /// Returns once every thread is ready to check.
-    pub fn start(count: usize) -> Result<Self, Error> {
+    pub fn start(count: usize, app: &Arc<App<'static>>) -> Result<Self, Error> {
         let ready = Arc::new(Barrier::new(count + 1));
         let mut threads = Vec::new();
         for index in 0..count {
             let (sender, batches) = channel();
             threads.push(sender);
-            let ready = Arc::clone(&ready);
+            let (app, ready) = (Arc::clone(app), Arc::clone(&ready));
             let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build()?;
             thread::Builder::new()
                 .name(format!("checker-{index}"))
-                .spawn(move || pool.install(move || check(batches, &ready)))?;
+                .spawn(move || pool.install(move || check(&app, batches, &ready)))?;
         }
         ready.wait();
         Ok(Self { threads })
@@ -60,8 +60,7 @@ impl Checkers {
     }
 }
 
-fn check(batches: Receiver<Arc<Batch>>, ready: &Barrier) {
-    let app = tachyon::new_app().expect("Tachyon setup");
+fn check(app: &App<'_>, batches: Receiver<Arc<Batch>>, ready: &Barrier) {
     let mut rng = tachyon::new_rng();
     ready.wait();
     while let Ok(batch) = batches.recv() {
@@ -70,7 +69,7 @@ fn check(batches: Receiver<Arc<Batch>>, ready: &Barrier) {
             .get(batch.next.fetch_add(1, Ordering::Relaxed))
         {
             // The caller stops listening after the first failure.
-            let _ = batch.done.send(payment.verify(&mut rng, &app));
+            let _ = batch.done.send(payment.verify(&mut rng, app));
         }
     }
 }

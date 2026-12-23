@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
-use crate::tachyon::{self, Error, Order, Partial, Payment, Snapshot};
+use crate::tachyon::{self, App, Error, Order, Partial, Payment, Snapshot};
 
 struct Work {
     pending: Vec<(usize, Order)>,
@@ -80,38 +80,34 @@ impl Round {
     }
 }
 
-fn work(rounds: Receiver<Arc<Round>>) {
-    let mut app = tachyon::new_app().expect("Tachyon setup");
+fn work(app: &App<'_>, rounds: Receiver<Arc<Round>>) {
     let mut rng = tachyon::new_rng();
     while let Ok(round) = rounds.recv() {
         while let Some(job) = round.next() {
             let run = AssertUnwindSafe(|| match job {
                 Job::Prove(index, order) => {
-                    tachyon::prove_payment(&mut rng, &app, &round.chain, &order)
+                    tachyon::prove_payment(&mut rng, app, &round.chain, &order)
                         .map(|(payment, part)| (Some((index, payment)), part))
                 }
                 Job::Merge(left, right) => {
-                    tachyon::merge(&mut rng, &app, *left, *right).map(|part| (None, part))
+                    tachyon::merge(&mut rng, app, *left, *right).map(|part| (None, part))
                 }
             });
             // A panic inside the prover fails this block, not the server.
             let result = catch_unwind(run);
-            let panicked = result.is_err();
             round.finish(result.unwrap_or_else(|_| Err("a prover panicked".into())));
-            if panicked {
-                app = tachyon::new_app().expect("Tachyon setup");
-            }
         }
     }
 }
 
 impl Prover {
     /// Start `workers` threads with `threads` cores each.
-    pub fn start(workers: usize, threads: usize) -> Result<Self, Error> {
+    pub fn start(workers: usize, threads: usize, app: &Arc<App<'static>>) -> Result<Self, Error> {
         let mut senders = Vec::new();
         for index in 0..workers {
             let (sender, receiver) = channel::<Arc<Round>>();
             senders.push(sender);
+            let app = Arc::clone(app);
             let pool = rayon::ThreadPoolBuilder::new()
                 .num_threads(threads)
                 .build()?;
@@ -119,7 +115,7 @@ impl Prover {
                 .name(format!("prover-{index}"))
                 // Running inside the pool keeps this worker's proving threads
                 // separate from every other worker's.
-                .spawn(move || pool.install(move || work(receiver)))?;
+                .spawn(move || pool.install(move || work(&app, receiver)))?;
         }
         Ok(Self { workers: senders })
     }

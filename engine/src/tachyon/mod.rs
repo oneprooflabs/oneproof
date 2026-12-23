@@ -10,6 +10,8 @@ mod set_poly;
 #[cfg(test)]
 mod tests;
 
+use std::sync::Arc;
+
 use ragu::{WalletRank, pasta::Pasta, udon::field::Field as _};
 use rand::{SeedableRng, rngs::StdRng, rngs::SysRng};
 use zcash_tachyon::{
@@ -39,8 +41,11 @@ fn epoch() -> EpochIndex {
     EpochIndex::new(0)
 }
 
-pub fn new_app() -> Result<Box<App<'static>>, Error> {
-    stamp::proof::new_application::<Pasta, WalletRank>(()).map_err(|e| format!("{e:?}").into())
+/// Every circuit a payment or a merge can need, ready to prove and check. It
+/// takes about a second to build and never changes, so threads share one.
+pub fn new_app() -> Result<Arc<App<'static>>, Error> {
+    let app = stamp::proof::new_application::<Pasta, WalletRank>(());
+    app.map(Arc::from).map_err(|e| format!("{e:?}").into())
 }
 
 pub fn new_rng() -> StdRng {
