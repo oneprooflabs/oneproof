@@ -1,4 +1,4 @@
-<img src="web/images/logo.png" alt="Oneproof logo" width="96">
+<img src="web/images/logo.jpg" alt="Oneproof logo" width="96">
 
 # Oneproof
 
