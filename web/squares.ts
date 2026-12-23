@@ -3,14 +3,27 @@
 const OFF = 0.1;
 const READY = 0.3;
 
+interface Field {
+  columns: number;
+  rows: number;
+  /** How bright a square gets once it is done. */
+  shade?: number;
+}
+
+interface State {
+  count: number;
+  lit: number;
+  ready?: number;
+}
+
 /**
  * Draws on `canvas` and returns a function that changes it. `count` squares are
  * laid out `columns` wide, or in one row when there are only a few. The first
  * `lit` are done, and may end in a fraction. The first `ready` are half way there.
  */
-export function drawSquares(canvas, { columns, rows, shade = 1 }) {
-  const pen = canvas.getContext("2d");
-  let state = { count: 0, lit: 0, ready: 0 };
+export function drawSquares(canvas: HTMLCanvasElement, { columns, rows, shade = 1 }: Field) {
+  const pen = canvas.getContext("2d")!;
+  let state: Required<State> = { count: 0, lit: 0, ready: 0 };
   canvas.style.aspectRatio = `${columns} / ${rows}`;
 
   function draw() {
@@ -36,7 +49,7 @@ export function drawSquares(canvas, { columns, rows, shade = 1 }) {
   }
 
   new ResizeObserver(draw).observe(canvas);
-  return (next) => {
+  return (next: State) => {
     state = { ready: 0, ...next };
     draw();
   };

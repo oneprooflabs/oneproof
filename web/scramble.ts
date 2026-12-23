@@ -3,20 +3,20 @@
 const LASTS = 480;
 const STEP = 35;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const latest = new WeakMap();
+const latest = new WeakMap<Element, number>();
 
 /** Resolves to true once `element` reads `to`, or to false if a later call took over. */
-export function scramble(element, to) {
-  const from = element.textContent;
+export function scramble(element: Element, to: string): Promise<boolean> {
+  const from = element.textContent ?? "";
   const start = performance.now();
   latest.set(element, start);
   if (calm.matches) {
     element.textContent = to;
     return Promise.resolve(true);
   }
-  return new Promise((finished) => {
+  return new Promise<boolean>((finished) => {
     let drawn = -STEP;
-    const tick = (now) => {
+    const tick = (now: number) => {
       if (latest.get(element) !== start) return finished(false);
       const passed = Math.max(0, now - start);
       const done = Math.min(1, passed / LASTS);

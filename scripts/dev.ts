@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, statSync, watch } from "node:fs";
 import { createServer } from "node:net";
 import { parseEnv } from "node:util";
-import { files, layout, made, pages, render } from "./site-files.ts";
+import { compile, files, layout, made, pages, render, scripts } from "./site-files.ts";
 
 process.chdir(new URL("..", import.meta.url).pathname);
 
@@ -28,6 +28,9 @@ const reloads = (request: Request, server: Bun.Server<undefined>) => {
   return new Response(stream, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
 };
 
+const text = (body: string, type: string) =>
+  new Response(body, { headers: { "content-type": type, "cache-control": "no-store" } });
+
 const show = (path: string) => {
   const url = convexUrl();
   const html = new HTMLRewriter()
@@ -38,7 +41,7 @@ const show = (path: string) => {
       },
     })
     .transform(render(path));
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  return text(html, "text/html; charset=utf-8");
 };
 
 // Bun can share a port that is already in use, so look for a free one first.
@@ -65,7 +68,8 @@ Bun.serve({
     if (pathname === "/__reload") return reloads(request, server);
     if (Object.hasOwn(pages, pathname)) return show(pathname);
     const path = pathname.slice(1);
-    if (Object.hasOwn(made, path)) return new Response(made[path], { headers: { "content-type": "image/svg+xml", "cache-control": "no-store" } });
+    if (Object.hasOwn(made, path)) return text(made[path], "image/svg+xml");
+    if (Object.hasOwn(scripts, path)) return text(compile(path), "text/javascript; charset=utf-8");
     if (!Object.hasOwn(files, path)) return new Response("Not found", { status: 404 });
     return new Response(Bun.file(files[path]), { headers: { "cache-control": "no-store" } });
   },
@@ -73,7 +77,7 @@ Bun.serve({
 
 // Compare times, because macOS also reports files that were only read.
 const version = () =>
-  [layout, ...Object.values(pages), ...Object.values(files)]
+  [layout, ...Object.values(pages), ...Object.values(files), ...Object.values(scripts)]
     .map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs)
     .join();
 let current = version();

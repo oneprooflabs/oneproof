@@ -1,28 +1,37 @@
 // The benchmark on the home page: the recorded run, its replay, or a block being proved now.
-import { $, say } from "/dom.js";
-import { count, duration, factor, plural, seconds, size, times } from "/format.js";
-import { dress } from "/icons.js";
-import { call, game, server } from "/server.js";
-import { drawSquares } from "/squares.js";
+import { $, say } from "./dom.js";
+import { type Block, count, duration, factor, plural, seconds, size, times } from "./format.js";
+import { dress } from "./icons.js";
+import { type View, call, game, server } from "./server.js";
+import { drawSquares } from "./squares.js";
 
 const LIVE_PAYMENTS = 3;
 const PROOF_BYTES = 6208;
 // Both fields are the same size, so the empty squares are the proofs nobody has to check.
 const FIELD = { columns: 50, rows: 20 };
 
-const separateSquares = drawSquares($("separate-squares"), { ...FIELD, shade: 0.62 });
-const oneSquares = drawSquares($("one-squares"), FIELD);
+const separateSquares = drawSquares($<HTMLCanvasElement>("separate-squares"), { ...FIELD, shade: 0.62 });
+const oneSquares = drawSquares($<HTMLCanvasElement>("one-squares"), FIELD);
 
-let record = null;
-let view = null;
-let mode = "record"; // or "replay", or "live"
+let record: Block | null = null;
+let view: View | null = null;
+let mode: "record" | "replay" | "live" = "record";
 let frame = 0;
 
-/**
- * `checked` is how many separate proofs are done and `sealed` how much of the merged
- * one, from 0 to 1. `proved` is how many payments are proved, before any checking.
- */
-function draw({ payments, separate, one, checked, sealed, proved = 0 }) {
+interface Progress {
+  payments: number;
+  /** Milliseconds on each clock. */
+  separate: number;
+  one: number;
+  /** How many separate proofs are done. */
+  checked: number;
+  /** How much of the merged proof is done, from 0 to 1. */
+  sealed: number;
+  /** How many payments are proved, before any checking. */
+  proved?: number;
+}
+
+function draw({ payments, separate, one, checked, sealed, proved = 0 }: Progress) {
   $("separate-name").textContent = plural(payments, "separate proof");
   $("separate-time").textContent = seconds(separate);
   $("one-time").textContent = seconds(one);
@@ -32,21 +41,21 @@ function draw({ payments, separate, one, checked, sealed, proved = 0 }) {
 }
 
 /** The status is read aloud when it changes, and the replay draws every frame. */
-function tell(text, bad = false) {
+function tell(text: string, bad = false) {
   if ($("stage").textContent !== text) say($("stage"), text, bad);
 }
 
-const drawResult = (block) =>
+const drawResult = (block: Block) =>
   draw({ payments: block.payments, separate: block.separate_ms, one: block.aggregate_ms, checked: block.payments, sealed: 1 });
 
-const inProgress = () => ["filling", "proving", "racing"].includes(view?.current?.phase);
+const inProgress = () => ["filling", "proving", "racing"].includes(view?.current?.phase ?? "idle");
 
 function drawButtons() {
-  $("replay").disabled = !record;
+  $<HTMLButtonElement>("replay").disabled = !record;
   const [icon, text] = { record: ["play", "Play at real speed"], replay: ["stop", "Stop"], live: ["undo", "Back to the recorded run"] }[mode];
   dress($("replay"), icon, text);
   $("live").hidden = !view?.current || (mode === "live" && view.current.phase !== "idle");
-  if (inProgress()) dress($("live"), "eye", `Watch block ${view.current.block} live`);
+  if (inProgress()) dress($("live"), "eye", `Watch block ${view!.current!.block} live`);
   else dress($("live"), "live", mode === "live" ? "Run another block" : "Run a live block");
 }
 
@@ -61,23 +70,25 @@ function showRecord() {
 }
 
 function replay() {
+  if (!record) return;
+  const run = record;
   mode = "replay";
   drawButtons();
   const start = performance.now();
-  const tick = (now) => {
+  const tick = (now: number) => {
     const ms = Math.max(0, now - start);
-    if (ms >= record.separate_ms) {
+    if (ms >= run.separate_ms) {
       showRecord();
-      return tell(`The merged proof was ${factor(times(record))} faster.`);
+      return tell(`The merged proof was ${factor(times(run))} faster.`);
     }
     frame = requestAnimationFrame(tick);
-    const done = ms >= record.aggregate_ms;
+    const done = ms >= run.aggregate_ms;
     draw({
-      payments: record.payments,
+      payments: run.payments,
       separate: ms,
-      one: Math.min(ms, record.aggregate_ms),
-      checked: (ms / record.separate_ms) * record.payments,
-      sealed: Math.min(1, ms / record.aggregate_ms),
+      one: Math.min(ms, run.aggregate_ms),
+      checked: (ms / run.separate_ms) * run.payments,
+      sealed: Math.min(1, ms / run.aggregate_ms),
     });
     tell(done ? "The merged proof is done. The separate proofs are still going." : "Both clocks are running.");
   };
@@ -87,9 +98,11 @@ function replay() {
 /* ── A block being proved now ── */
 
 function showLive() {
+  if (!view?.current) return;
   const { current, blocks, error } = view;
   const { phase, payments, proved, checked } = current;
-  const result = phase === "idle" && blocks.at(-1)?.block === current.block ? blocks.at(-1) : null;
+  const last = blocks.at(-1);
+  const result = phase === "idle" && last?.block === current.block ? last : null;
   drawButtons();
   if (result) {
     drawResult(result);
@@ -121,17 +134,19 @@ function watchLive() {
 }
 
 $("replay").addEventListener("click", () => (mode === "record" ? replay() : showRecord()));
-$("live").addEventListener("click", async () => {
+const live = $<HTMLButtonElement>("live");
+live.addEventListener("click", async () => {
+  if (!view) return;
   if (inProgress()) return watchLive();
-  $("live").disabled = true;
+  live.disabled = true;
   try {
     await call(game.race, { count: Math.min(LIVE_PAYMENTS, view.max_race) });
     watchLive();
   } catch (error) {
     if (mode === "replay") showRecord();
-    tell(error.message, true);
+    tell((error as Error).message, true);
   } finally {
-    $("live").disabled = false;
+    live.disabled = false;
   }
 });
 

@@ -93,9 +93,11 @@ round failed, and standard error says why.
 
 ## Page
 
-The site is plain files with no bundler. [`site-files.ts`](../scripts/site-files.ts)
-lists each one and the address it is served at, and puts each page inside the shared
-layout. The local server and the site build both use it.
+The site is HTML, CSS and TypeScript with no bundler and no framework.
+[`site-files.ts`](../scripts/site-files.ts) lists each file and the address it is served
+at, puts each page inside the shared layout, and turns each script into one JavaScript
+module of the same name. The local server and the site build both use it. `bun run check`
+types the calls to the backend against [`game.ts`](../convex/game.ts).
 [`icon-sprite.ts`](../scripts/icon-sprite.ts) picks the icons the site uses out of the
 Rune Icons package and serves them as one file, `/icons.svg`.
 
@@ -103,12 +105,12 @@ Rune Icons package and serves them as one file, `/icons.svg`.
 | --- | --- |
 | [`layout.html`](../web/layout.html) | The header, the footer and the deployment's URL |
 | [`pages/`](../web/pages) | One file per address: `/`, `/transfer` and `/docs` |
-| `home.js`, `transfer.js`, `docs.js` | What each page does |
-| [`benchmark.js`](../web/benchmark.js) | The benchmark on the home page: the recorded run, its replay or a live block |
-| [`merge-tree.js`](../web/merge-tree.js), [`speed-chart.js`](../web/speed-chart.js) | The two pictures in the docs |
-| [`squares.js`](../web/squares.js) | The field of squares, one for each proof or payment |
-| [`scramble.js`](../web/scramble.js) | The scramble between your view of a transfer and the chain's |
-| [`icons.js`](../web/icons.js), [`copy.js`](../web/copy.js) | Icons drawn by a script, and the button that copies text |
-| [`server.js`](../web/server.js) | The connection to the backend |
-| [`burner.js`](../web/burner.js) | The WebGL loop, noise and colours that every fire shares |
-| [`fire.js`](../web/fire.js) | The big fire on the home page and in the footer |
+| `home.ts`, `transfer.ts`, `docs.ts` | What each page does |
+| [`benchmark.ts`](../web/benchmark.ts) | The benchmark on the home page: the recorded run, its replay or a live block |
+| [`merge-tree.ts`](../web/merge-tree.ts), [`speed-chart.ts`](../web/speed-chart.ts) | The two pictures in the docs |
+| [`squares.ts`](../web/squares.ts) | The field of squares, one for each proof or payment |
+| [`scramble.ts`](../web/scramble.ts) | The scramble between your view of a transfer and the chain's |
+| [`icons.ts`](../web/icons.ts), [`copy.ts`](../web/copy.ts) | Icons drawn by a script, and the button that copies text |
+| [`server.ts`](../web/server.ts) | The connection to the backend |
+| [`burner.ts`](../web/burner.ts) | The WebGL loop, noise and colours that every fire shares |
+| [`fire.ts`](../web/fire.ts) | The big fire on the home page and in the footer |

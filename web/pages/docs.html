@@ -165,7 +165,7 @@
       <h2>System design</h2>
       <p>Oneproof has three parts, and only one of them does any cryptography.</p>
       <dl class="parts">
-        <div><dt>Site</dt><dd>Plain HTML, CSS and JavaScript. It keeps one secret, the token that opens your wallet, in your browser.</dd></div>
+        <div><dt>Site</dt><dd>Plain HTML, CSS and TypeScript. It keeps one secret, the token that opens your wallet, in your browser.</dd></div>
         <div><dt>Backend</dt><dd>Convex and TypeScript. It stores the wallets, payments and chain, and decides when a block closes. Balances and the new chain are saved in one step, so a failed block changes nothing.</dd></div>
         <div><dt>Engine</dt><dd>A Rust program that proves, merges, seals and checks one block, then exits. It remembers nothing between blocks.</dd></div>
       </dl>

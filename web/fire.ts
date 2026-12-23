@@ -1,5 +1,5 @@
 // The big fire: a wall of flame with one fireball rising out of it.
-import { burn } from "/burner.js";
+import { type Uniforms, burn } from "./burner.js";
 
 /**
  * Marched front to back. Puffs come from billow noise: soot settles on the bulges
@@ -71,9 +71,9 @@ void main() {
   frag = vec4(develop(col), 1.0);
 }`;
 
-const REST = { Center: [0, 0], Radius: 0.6, Wall: -0.6, Ground: 0 };
+const REST: Uniforms = { Center: [0, 0], Radius: 0.6, Wall: -0.6, Ground: 0 };
 
 /** Set `canvas` alight. `place(aspect)` says where the fire is and how big. */
-export function ignite(canvas, place) {
+export function ignite(canvas: HTMLCanvasElement, place: (aspect: number) => Uniforms) {
   burn(canvas, SCENE, (aspect) => ({ ...REST, ...place(aspect) }));
 }

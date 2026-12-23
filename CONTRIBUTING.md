@@ -29,7 +29,7 @@ Before you commit, run the checks for what you changed. CI runs all of them.
 | `engine/` | `cargo fmt --check` |
 | | `cargo clippy --release --locked --all-targets -- -D warnings` |
 | | `cargo test --release --locked` |
-| `convex/`, `scripts/` | `bun run check` |
+| `convex/`, `web/`, `scripts/` | `bun run check` |
 | `web/`, `scripts/` | `bun run site`, then look at the page with `bun dev` |
 
 ## Commit messages

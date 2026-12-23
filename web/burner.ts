@@ -54,10 +54,13 @@ const MAX_PIXELS = 1_300_000;
 const MIN_SCALE = 0.3;
 const NOISE = 32;
 
-function build(gl, scene) {
+/** What a scene is drawn with. Each name gets a `u` in front of it in the shader. */
+export type Uniforms = Record<string, number | [number, number]>;
+
+function build(gl: WebGL2RenderingContext, scene: string) {
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, COMMON + scene]]) {
-    const shader = gl.createShader(type);
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, COMMON + scene]] as const) {
+    const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
@@ -89,11 +92,11 @@ function build(gl, scene) {
   }
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  const known = new Map();
-  return (name, value) => {
+  const known = new Map<string, WebGLUniformLocation | null>();
+  return (name: string, value: Uniforms[string]) => {
     if (!known.has(name)) known.set(name, gl.getUniformLocation(program, `u${name}`));
-    if (Array.isArray(value)) gl.uniform2f(known.get(name), ...value);
-    else gl.uniform1f(known.get(name), value);
+    if (Array.isArray(value)) gl.uniform2f(known.get(name)!, ...value);
+    else gl.uniform1f(known.get(name)!, value);
   };
 }
 
@@ -103,9 +106,12 @@ function build(gl, scene) {
  * Draws only while on screen, sheds resolution on slow GPUs and holds still for
  * reduced motion. Without WebGL the canvas stays transparent.
  */
-export function burn(canvas, scene, frame) {
+export function burn(
+  canvas: HTMLCanvasElement, scene: string, frame: (aspect: number, seconds: number) => Uniforms,
+) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
-  const set = gl && build(gl, scene);
+  if (!gl) return;
+  const set = build(gl, scene);
   if (!set) return;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let raf = 0;
@@ -115,7 +121,7 @@ export function burn(canvas, scene, frame) {
   let slow = 0;
   let quick = 0;
 
-  function resize() {
+  const resize = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
     const wanted = w * h * Math.min(devicePixelRatio, 1.5) ** 2;
     const scale = Math.sqrt(Math.min(wanted, MAX_PIXELS) / Math.max(1, w * h)) * quality;
@@ -125,9 +131,9 @@ export function burn(canvas, scene, frame) {
     canvas.width = width;
     canvas.height = height;
     gl.viewport(0, 0, width, height);
-  }
+  };
 
-  function draw(now) {
+  const draw = (now: number) => {
     raf = requestAnimationFrame(draw);
     const dt = Math.min(100, now - last);
     last = now;
@@ -145,8 +151,8 @@ export function burn(canvas, scene, frame) {
     const uniforms = frame(canvas.width / canvas.height, calm.matches ? Infinity : dt / 1000);
     for (const [name, value] of Object.entries(uniforms)) set(name, value);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    canvas.style.opacity = 1;
-  }
+    canvas.style.opacity = "1";
+  };
 
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry]) => {
@@ -157,6 +163,6 @@ export function burn(canvas, scene, frame) {
   }).observe(canvas);
   canvas.addEventListener("webglcontextlost", () => {
     cancelAnimationFrame(raf);
-    canvas.style.opacity = 0;
+    canvas.style.opacity = "0";
   });
 }

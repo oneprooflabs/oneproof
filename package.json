@@ -8,7 +8,7 @@
     "dev": "bun scripts/dev.ts",
     "engine": "sh scripts/build-engine.sh",
     "site": "bun scripts/build-site.ts",
-    "check": "tsc --noEmit -p convex && tsc --noEmit -p scripts",
+    "check": "tsc --noEmit -p convex && tsc --noEmit -p web && tsc --noEmit -p scripts",
     "push": "convex dev --once"
   },
   "dependencies": {

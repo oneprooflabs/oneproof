@@ -2,20 +2,29 @@
 import { readFileSync } from "node:fs";
 import { sprite } from "./icon-sprite.ts";
 
-const scripts = ["benchmark.js", "burner.js", "copy.js", "docs.js", "dom.js", "fire.js", "footer.js", "format.js", "home.js", "icons.js", "merge-tree.js", "scramble.js", "server.js", "speed-chart.js", "squares.js", "svg.js", "transfer.js"];
+const modules = ["benchmark", "burner", "copy", "docs", "dom", "fire", "footer", "format", "home", "icons", "merge-tree", "scramble", "server", "speed-chart", "squares", "svg", "transfer"];
 const images = ["icon.png", "apple-icon.png", "og.jpg"];
 const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
 
 /** Copied as they are. */
 export const files: Record<string, string> = {
   "style.css": "web/style.css",
-  ...Object.fromEntries(scripts.map((script) => [script, `web/${script}`])),
   ...Object.fromEntries(images.map((image) => [image, `web/images/${image}`])),
   ...Object.fromEntries(fonts.map((font) => [font, `web/fonts/${font}`])),
   "record.json": "benchmarks/challenge-1000.json",
   "sizes.json": "benchmarks/block-sizes.json",
   "convex.js": "node_modules/convex/dist/browser.bundle.js",
 };
+
+/** TypeScript, served as one JavaScript module each. */
+export const scripts: Record<string, string> = Object.fromEntries(modules.map((name) => [`${name}.js`, `web/${name}.ts`]));
+
+const transpiler = new Bun.Transpiler({ loader: "ts", target: "browser" });
+
+/** The JavaScript served at `path`. Imports name the served file, so they stay as they are. */
+export function compile(path: string): string {
+  return transpiler.transformSync(readFileSync(scripts[path], "utf8"));
+}
 
 /** Made by the build. */
 export const made: Record<string, string> = { "icons.svg": sprite() };

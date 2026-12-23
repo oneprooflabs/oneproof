@@ -1,19 +1,19 @@
 // The picture of a thousand proofs merging into one, drawn from the real tree.
-import { $ } from "/dom.js";
-import { count } from "/format.js";
-import { shape } from "/svg.js";
+import { $ } from "./dom.js";
+import { count } from "./format.js";
+import { shape } from "./svg.js";
 
 const PAYMENTS = 1_000;
 const LABELS = 52;
 
 // How many proofs are left after each round. An odd one out waits for the next round.
 const rounds = [PAYMENTS];
-while (rounds.at(-1) > 1) rounds.push(Math.ceil(rounds.at(-1) / 2));
+while (rounds.at(-1)! > 1) rounds.push(Math.ceil(rounds.at(-1)! / 2));
 
 const holder = $("tree");
 let followed = 288;
-let trail;
-let place;
+let trail: SVGPathElement;
+let place: (round: number, index: number) => [number, number];
 
 function draw() {
   const width = holder.clientWidth;
@@ -57,14 +57,14 @@ function draw() {
 }
 
 /** The line from one proof to the one it is merged into. */
-function branch(round, index) {
+function branch(round: number, index: number): string {
   const [x, y] = place(round, index);
   const [toX, toY] = place(round + 1, index >> 1);
   const half = (y + toY) / 2;
   return `M${x.toFixed(1)} ${y.toFixed(1)}C${x.toFixed(1)} ${half.toFixed(1)} ${toX.toFixed(1)} ${half.toFixed(1)} ${toX.toFixed(1)} ${toY.toFixed(1)}`;
 }
 
-function follow(payment) {
+function follow(payment: number) {
   followed = payment;
   let path = "";
   for (let round = 0; round < rounds.length - 1; round++) path += branch(round, payment >> round);
