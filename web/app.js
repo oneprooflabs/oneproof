@@ -68,6 +68,9 @@ const detonate = ignite($("race-fire"), () => {
   return { radius: 0.72, wall: -0.35, ember, sky: 0.6, light: 0.85 };
 });
 
+// The name at the foot of the page burns too.
+ignite($("end-fire"), (aspect) => ({ x: aspect * 0.1, y: -0.1, radius: 0.75, wall: 0.35 }));
+
 /* ── The wall: one cell per proof, all of them slices of one fire ── */
 
 const wall = $("wall");
@@ -220,7 +223,7 @@ function drawStatus() {
 }
 
 function drawBlocks() {
-  $("no-blocks").hidden = view.blocks.length > 0;
+  $("history").hidden = view.blocks.length === 0;
   $("blocks").replaceChildren(...[...view.blocks].reverse().map((block) => {
     const row = document.createElement("tr");
     for (const value of [
@@ -270,7 +273,7 @@ function drawSizes() {
 /** The host has a fast and a slow kind of machine: about 0.5 and 2.5 minutes a payment. */
 function estimate() {
   const n = Number(new FormData($("run-form")).get("count"));
-  say($("run-hint"), `Takes ${duration(30_000 * n)} to ${duration(150_000 * n)}, depending on the machine it gets.`);
+  say($("run-hint"), `Takes ${Math.ceil(n * 0.5)} to ${Math.ceil(n * 2.5)} minutes. Some servers are faster.`);
 }
 $("run-form").addEventListener("change", estimate);
 $("run-form").addEventListener("submit", async (event) => {

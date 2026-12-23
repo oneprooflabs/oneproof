@@ -11,7 +11,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050506">
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-icon.png">
 <link rel="preload" href="/google-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/chelsea-market.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/convex.js" defer></script>
 <script type="module" src="/app.js"></script>
@@ -20,7 +22,7 @@
 <a class="skip" href="#race">Skip to the race</a>
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96ZM49 24H53a4 4 0 0 1 4 4V72a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4V42.6l-5.9 4.2a3.4 3.4 0 0 1-5.4-2.8v-4.4a5 5 0 0 1 2-4L46 25a5 5 0 0 1 3-1Z"/></svg>one proof</a>
+    <a class="logo" href="#"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="currentColor" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg><span>one proof</span></a>
     <nav aria-label="Main"><a href="#race">Race</a><a href="#pay">Pay</a><a href="#record">Record</a><a href="#real">What’s real</a></nav>
     <a class="status" href="#race" id="status" role="status">Connecting</a>
   </div>
@@ -29,11 +31,11 @@
 <main>
 <section class="hero">
   <div class="fire"><canvas id="hero-fire" aria-hidden="true"></canvas></div>
-  <button class="mark" id="mark" aria-label="Set off the fire"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96ZM49 24H53a4 4 0 0 1 4 4V72a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4V42.6l-5.9 4.2a3.4 3.4 0 0 1-5.4-2.8v-4.4a5 5 0 0 1 2-4L46 25a5 5 0 0 1 3-1Z"/></svg></button>
+  <button class="mark" id="mark" aria-label="Set off the fire"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="#fff" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg></button>
   <div class="wrap words">
     <h1>1,000 private payments. <span>One proof.</span></h1>
     <div class="pitch">
-      <p>Tachyon, the proposed Zcash upgrade, checked 1,000 private payments in 1.7 seconds. One by one took 107. Race it yourself.</p>
+      <p>Tachyon, a proposed Zcash upgrade, checks them in 1.7 seconds. One by one takes 107.</p>
       <div class="buttons"><a class="button ink" href="#race">Start a race</a><a class="button glass" href="#pay">Send a payment</a></div>
     </div>
   </div>
@@ -41,7 +43,7 @@
 
 <section class="wrap" id="race" aria-labelledby="race-title">
   <div class="head">
-    <h2 id="race-title">Same payments. Two ways to check them.</h2>
+    <h2 id="race-title">Same payments. <span>Two ways to check.</span></h2>
     <form id="run-form" class="run">
       <fieldset class="sizes"><legend class="hidden">Payments in the race</legend></fieldset>
       <button class="button ink" type="submit">Start race</button>
@@ -71,7 +73,7 @@
 </section>
 
 <section class="wrap" id="pay" aria-labelledby="pay-title">
-  <div class="head"><h2 id="pay-title">Pay a friend. Keep it off the public board.</h2></div>
+  <div class="head"><h2 id="pay-title">Pay a friend, <span>off the public board</span></h2></div>
   <div class="goal">
     <p><strong id="settled">0</strong> of 1,000 private payments settled on this chain</p>
     <div class="bar"><i id="goal-bar"></i></div>
@@ -113,37 +115,41 @@
   <div class="head"><h2 id="record-title"></h2></div>
   <div class="scale" id="scale"></div>
   <p class="note" id="record-note"></p>
-  <h3 class="sub">Blocks on this chain</h3>
+  <div id="history" hidden>
+  <h3 class="sub">Live blocks</h3>
   <div class="table"><table>
     <thead><tr><th>Block</th><th>Payments</th><th>One by one</th><th>One proof</th><th>Faster</th><th>Proof data</th></tr></thead>
     <tbody id="blocks"></tbody>
   </table></div>
-  <p class="empty" id="no-blocks">No blocks yet. Start a race to make the first one.</p>
+  </div>
 </section>
 
 <section class="wrap" id="real" aria-labelledby="real-title">
-  <div class="head"><h2 id="real-title">What’s real, and what isn’t yet</h2></div>
-  <div class="truth">
-    <div class="tile"><h3>Real</h3><ul>
-      <li>Every payment spends a shielded note and carries its own proof, made by the open-source Tachyon library.</li>
-      <li>The proofs are merged into one. Each block then has to pass every check, and double spends are rejected.</li>
-      <li>Live times are measured on the server, on the same payments, moments apart.</li>
-      <li>The 1,000-payment race is a recording of one run on an Apple M5 Pro. The raw result is in the source.</li>
-    </ul></div>
-    <div class="tile"><h3>Not yet</h3><ul>
-      <li>The demo runs on its own small chain. It isn’t the Zcash network.</li>
-      <li>The server holds the demo wallets, so its host could see payments. A real wallet keeps its own keys.</li>
-      <li>Live races are small, because a free server makes the proofs. There’s a daily limit.</li>
-      <li>Making and merging proofs takes far longer than checking them. The win is for every node that checks the block.</li>
-      <li>“One by one” means Tachyon proofs without merging. It isn’t a benchmark of Zcash today.</li>
-    </ul></div>
-  </div>
+  <div class="head"><h2 id="real-title">What’s real, <span>and what isn’t yet</span></h2></div>
+  <ul class="truth">
+    <li class="tile"><h3>Real proofs</h3><p>Every payment spends a shielded note and carries its own proof, made by the open-source Tachyon library. Double spends are rejected.</p></li>
+    <li class="tile"><h3>Real timings</h3><p>Live races are timed on the server. The 1,000-payment race is a recording of one run on an Apple M5 Pro.</p></li>
+    <li class="tile"><h3>Not the Zcash network</h3><p>The demo runs on its own small chain with test credits. “One by one” means Tachyon without merging, not Zcash today.</p></li>
+    <li class="tile"><h3>Not a private wallet yet</h3><p>The server holds the demo wallets, so its host could see payments. A real wallet keeps its own keys.</p></li>
+    <li class="tile"><h3>Slow to make, quick to check</h3><p>Making and merging proofs takes far longer than checking them. The win is for every node that checks the block.</p></li>
+    <li class="tile"><h3>Small live races</h3><p>A free server makes the proofs, so live races stop at 5 payments and there’s a daily limit.</p></li>
+  </ul>
 </section>
 </main>
 
-<footer class="wrap">
-  <p>Independent and open source. Not affiliated with Project Tachyon, Zcash or Electric Coin Co.</p>
-  <nav aria-label="Footer"><a href="https://github.com/oneprooflabs/one-proof">Source</a><a href="https://tachyon.z.cash/">Tachyon</a></nav>
+<footer>
+  <div class="wrap">
+    <div class="end">
+      <div>
+        <p class="lead">1,000 private payments, checked in</p>
+        <p class="huge">1.67<small>s</small></p>
+        <a class="button ink" href="#race">Start a race</a>
+      </div>
+      <nav aria-label="Footer"><a href="#race">Race</a><a href="#pay">Pay</a><a href="#record">Record</a><a href="https://github.com/oneprooflabs/one-proof">Source code</a><a href="https://tachyon.z.cash/">About Tachyon</a></nav>
+      <p class="fine">Independent and open source. Not affiliated with Project Tachyon, Zcash or Electric Coin Co. Test credits have no value.</p>
+    </div>
+    <div class="wordmark" aria-hidden="true"><canvas id="end-fire"></canvas><span>one proof</span></div>
+  </div>
 </footer>
 </body>
 </html>

@@ -118,8 +118,8 @@ returns its payments.
 
 ## License
 
-[MIT](LICENSE). Google Sans is used under the
-[SIL Open Font License](web/fonts/OFL.txt). Tachyon and its dependencies keep
+[MIT](LICENSE). Google Sans and Chelsea Market are used
+under the SIL Open Font License; see [`web/fonts`](web/fonts). Tachyon and its dependencies keep
 their own licenses.
 
 One Proof is independent. It is not affiliated with Project Tachyon, Zcash or
