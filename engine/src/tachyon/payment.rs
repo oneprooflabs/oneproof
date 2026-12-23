@@ -179,8 +179,7 @@ pub fn merge(
 impl Payment {
     /// Everything a node checks about this payment, using its own proof.
     pub fn verify(&self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
-        self.published.verify_signatures(&self.sighash)?;
-        coverage::verify(rng, app, &self.published, &[])
+        coverage::verify(rng, app, (&self.published, &self.sighash), &[])
     }
 
     pub fn bytes(&self) -> Result<Bytes, Error> {

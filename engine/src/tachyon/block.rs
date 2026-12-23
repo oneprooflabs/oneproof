@@ -55,13 +55,10 @@ impl Block {
         if listed != self.aggregate.stamp.adjuncts || listed.len() != self.adjuncts.len() {
             return Err("aggregate lists different transactions".into());
         }
-        let mut bundles = Vec::with_capacity(self.adjuncts.len());
-        for (bundle, _, sighash) in &self.adjuncts {
-            bundle.verify_signatures(sighash)?;
-            bundles.push(bundle);
-        }
-        self.aggregate.verify_signatures(&self.sighash)?;
-        coverage::verify(rng, app, &self.aggregate, &bundles)
+        let adjuncts: Vec<_> = (self.adjuncts.iter())
+            .map(|(bundle, _, sighash)| (bundle, sighash))
+            .collect();
+        coverage::verify(rng, app, (&self.aggregate, &self.sighash), &adjuncts)
     }
 
     pub fn bytes(&self) -> Result<Bytes, Error> {

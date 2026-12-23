@@ -90,17 +90,17 @@ fn payments_settle_across_blocks() {
 }
 
 /// The engine checks coverage with its own code, so it has to accept and refuse
-/// what the library does. Signatures are left out: both would stop there.
+/// what the library does. None of these changes touches what is signed, so every
+/// refusal comes from the coverage or the proof.
 fn coverage_matches_the_library(app: &App<'_>, block: &mut Block) {
     let agree = |block: &Block, valid: bool, what: &str| {
-        let bundles: Vec<_> = block.adjuncts.iter().map(|(bundle, ..)| bundle).collect();
+        let (bundles, signed): (Vec<_>, Vec<_>) = (block.adjuncts.iter())
+            .map(|(bundle, _, sighash)| (bundle, (bundle, sighash)))
+            .unzip();
         let rng = &mut new_rng();
-        let ours = coverage::verify(rng, app, &block.aggregate, &bundles);
-        let library = block.aggregate.verify_covered(&bundles);
-        let library = library.is_ok_and(|(digests, _)| {
-            (block.aggregate.verify_proof(rng, app, &digests)).is_ok_and(|valid| valid)
-        });
-        assert_eq!((ours.is_ok(), library), (valid, valid), "{what}");
+        let ours = coverage::verify(rng, app, (&block.aggregate, &block.sighash), &signed);
+        let library = (block.aggregate).verify(rng, app, &block.sighash, &bundles);
+        assert_eq!((ours.is_ok(), library.is_ok()), (valid, valid), "{what}");
     };
     agree(block, true, "untouched");
 
