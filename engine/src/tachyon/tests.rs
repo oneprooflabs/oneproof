@@ -161,3 +161,52 @@ fn no_byte_of_a_block_can_change() {
         .collect();
     assert!(missed.is_empty(), "unnoticed changes at {missed:?}");
 }
+
+/// A chain on disk is only as good as its history, so a change to any stamp has
+/// to show, whether loading refuses it or the audit does.
+#[test]
+fn an_audit_notices_a_changed_history() {
+    let (app, rng) = (test_app(), &mut new_rng());
+    let keys = Keys::random(rng);
+    let mint = |chain: &mut Chain| {
+        let notes = [5, 6].map(|amount| keys.note(&mut new_rng(), amount).unwrap());
+        chain.mint(&notes).unwrap()
+    };
+    let (mut chain, mut other) = (Chain::new(), Chain::new());
+    for _ in 0..3 {
+        mint(&mut chain);
+        mint(&mut other);
+    }
+    chain.link(rng, app).unwrap();
+    // The link may be behind the chain.
+    mint(&mut chain);
+    let (bytes, link) = (chain.to_bytes(), chain.span_to_bytes().unwrap());
+    let mut audit = |bytes: &[u8], link: &[u8]| {
+        let mut chain = Chain::from_bytes(bytes)?;
+        chain.restore_span(link)?;
+        chain.audit(rng, app)
+    };
+    audit(&bytes, &link).unwrap();
+
+    // Each stamp is an anchor, a count and two tachygrams, of 32, 4 and 64 bytes.
+    const STAMP: usize = 100;
+    for at in [0, 36, STAMP, STAMP + 68, 3 * STAMP, 3 * STAMP + 36] {
+        let mut changed = bytes.clone();
+        changed[at] ^= 1;
+        assert!(audit(&changed, &link).is_err(), "byte {at}");
+    }
+    let swapped = [
+        &bytes[STAMP..2 * STAMP],
+        &bytes[..STAMP],
+        &bytes[2 * STAMP..],
+    ]
+    .concat();
+    assert!(audit(&swapped, &link).is_err());
+    let repeated = [&bytes[..], &bytes[..STAMP]].concat();
+    let error = Chain::from_bytes(&repeated).err().unwrap().to_string();
+    assert!(error.contains("twice"), "{error}");
+
+    // A sound chain with another chain's link.
+    let error = audit(&other.to_bytes(), &link).unwrap_err().to_string();
+    assert!(error.contains("does not prove this history"), "{error}");
+}

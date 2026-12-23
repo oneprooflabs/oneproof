@@ -1,6 +1,7 @@
 //! Oneproof: the same private payments, checked one by one and all at once.
 
 mod archive;
+mod audit;
 mod bench;
 mod checker;
 mod hex;
@@ -22,6 +23,7 @@ Usage:
   oneproof bench <payments> [file]   Race one block, print the result as JSON
                                      and save the block to the file
   oneproof verify <file>             Check a saved block and race it again
+  oneproof audit <folder>            Check a saved chain from its first stamp
   oneproof round <folder>            Run one round for the Convex backend
 
 Environment:
@@ -34,6 +36,7 @@ fn main() -> Result<(), Error> {
         ["bench", count] => bench::run(count.parse()?, None),
         ["bench", count, file] => bench::run(count.parse()?, Some(Path::new(file))),
         ["verify", file] => verify::run(Path::new(file)),
+        ["audit", folder] => audit::run(Path::new(folder)),
         ["round", folder] => round::run(Path::new(folder)),
         _ => {
             println!("{HELP}");

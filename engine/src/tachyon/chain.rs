@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use ragu::{Pcd, Proof, WalletRank, pasta::Pasta, udon::field::Field as _};
 use rand::rngs::StdRng;
+use rayon::prelude::*;
 use zcash_tachyon::{
     Anchor, Note, Tachygram, TachygramSetCommit,
     pasta::Fp,
@@ -39,6 +40,13 @@ pub struct Chain {
 
 fn key(tachygram: Tachygram) -> [u8; 32] {
     Fp::from(tachygram).to_bytes()
+}
+
+/// The anchor after a stamp that publishes `tachygrams`.
+fn advance(prev: Anchor, tachygrams: &[Tachygram]) -> Result<Anchor, Error> {
+    let members: Vec<_> = tachygrams.iter().copied().map(Fp::from).collect();
+    let commit = TachygramSetCommit::from(set_poly::commit(&members));
+    prev.next_stamp(epoch(), &commit).map_err(proof_error)
 }
 
 impl Chain {
@@ -97,7 +105,9 @@ impl Chain {
             let mut tachygrams = Vec::new();
             for _ in 0..u32::from_le_bytes(count) {
                 bytes.read_exact(&mut word)?;
-                chain.seen.insert(word);
+                if !chain.seen.insert(word) {
+                    return Err("the saved chain publishes a tachygram twice".into());
+                }
                 tachygrams.push(Tachygram::from(field(word)?));
             }
             let prev = std::mem::replace(&mut chain.now.tip, after);
@@ -108,6 +118,48 @@ impl Chain {
             }));
         }
         Ok(chain)
+    }
+
+    /// The newest anchor, which commits to every stamp before it.
+    pub fn tip(&self) -> [u8; 32] {
+        Fp::from(self.now.tip).to_bytes()
+    }
+
+    /// How many tachygrams the chain has published.
+    pub fn published(&self) -> usize {
+        self.seen.len()
+    }
+
+    /// How many stamps the link covers, from the first.
+    pub fn linked(&self) -> usize {
+        self.now.spanned
+    }
+
+    /// Work the whole history out again. Loading takes each anchor as saved;
+    /// this derives every one from the anchor before it and what the stamp
+    /// published, and checks the link's proof against the same anchors.
+    pub fn audit(&self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
+        let stamps = &self.now.stamps;
+        (stamps.par_iter().enumerate()).try_for_each(|(index, stamp)| {
+            if advance(stamp.prev, &stamp.tachygrams)? != stamp.after {
+                return Err(format!("stamp {index} does not lead to its anchor").into());
+            }
+            Ok::<_, Error>(())
+        })?;
+        let Some(span) = &self.now.span else {
+            return Ok(());
+        };
+        let anchors: Vec<_> = (stamps[..self.now.spanned].iter())
+            .map(|stamp| Fp::from(stamp.after))
+            .collect();
+        let [members, _] = span.commitments();
+        let proof = app.compress(span, rng).map_err(proof_error)?;
+        if members != set_poly::commit(&anchors)
+            || !app.verify_compressed(&proof).map_err(proof_error)?
+        {
+            return Err("the link does not prove this history".into());
+        }
+        Ok(())
     }
 
     /// The proof [`link`](Self::link) builds. It is large, so it is kept apart.
@@ -198,9 +250,7 @@ impl Chain {
             return Err("double spend: a tachygram was already published".into());
         }
         let prev = self.now.tip;
-        let members: Vec<_> = tachygrams.iter().copied().map(Fp::from).collect();
-        let commit = TachygramSetCommit::from(set_poly::commit(&members));
-        let after = prev.next_stamp(epoch(), &commit).map_err(proof_error)?;
+        let after = advance(prev, &tachygrams)?;
 
         self.seen.extend(fresh);
         self.now.tip = after;

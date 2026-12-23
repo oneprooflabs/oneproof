@@ -28,9 +28,10 @@ Step 4 is only the comparison. The payments have already settled by then.
 
 ## Engine
 
-The engine has three commands. `bench` makes test payments, proves them on every core,
+The engine has four commands. `bench` makes test payments, proves them on every core,
 prints one result and can save the block. `verify` checks a saved block and repeats the
-comparison. `round` handles one block for the backend and exits.
+comparison. `round` handles one block for the backend and exits. `audit` checks the
+chain that `round` keeps in a folder.
 
 | File in [`engine/src`](../engine/src) | What is in it |
 | --- | --- |
@@ -38,6 +39,7 @@ comparison. `round` handles one block for the backend and exits.
 | [`bench.rs`](../engine/src/bench.rs) | The `bench` command |
 | [`verify.rs`](../engine/src/verify.rs) | The `verify` command |
 | [`archive.rs`](../engine/src/archive.rs) | The file a block is saved in, with its payments' own proofs |
+| [`audit.rs`](../engine/src/audit.rs) | The `audit` command |
 | [`round.rs`](../engine/src/round.rs) | The `round` command and its JSON |
 | [`hex.rs`](../engine/src/hex.rs) | Keys and note secrets as text in that JSON |
 | [`store.rs`](../engine/src/store.rs) | The two files a round keeps the chain in |
@@ -83,6 +85,10 @@ if the round fails:
 - `chain`: every stamp and what it published.
 - `link`: the proof that connects past stamps to the newest one. It is large, and is
   only needed to spend older notes, so it is kept apart.
+
+`oneproof audit <folder>` works both out again. It derives every anchor from the one
+before it and what the stamp published, refuses a tachygram that appears twice, and
+checks that the link's proof is for these anchors.
 
 The job arrives as JSON on standard input: how many wallets to mint, how many test
 payments to add, and the player payments to prove. Progress comes back on standard
