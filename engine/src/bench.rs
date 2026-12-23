@@ -1,0 +1,50 @@
+//! The bench: race one block of test payments on this machine.
+
+use std::sync::Arc;
+use std::thread;
+use std::time::Instant;
+
+use crate::checker::Checkers;
+use crate::prover::Prover;
+use crate::race::{self, House, Showdown};
+use crate::tachyon::{self, Block, Chain, Error, MAX_BLOCK_PAYMENTS};
+
+/// Race one block of test payments on every core of this machine.
+pub fn run(count: usize) -> Result<(), Error> {
+    if !(1..=MAX_BLOCK_PAYMENTS).contains(&count) {
+        return Err(format!("Pick between 1 and {MAX_BLOCK_PAYMENTS} payments.").into());
+    }
+    let cores = thread::available_parallelism()?.get();
+    let prover = start_prover(cores)?;
+    let checkers = Checkers::start(cores)?;
+    let app = &*tachyon::new_app()?;
+    let rng = &mut tachyon::new_rng();
+    let mut chain = Chain::new();
+    let house = House::new(rng, count);
+    let stamp = chain.mint(&house.notes)?;
+    let orders = house.orders(rng, stamp);
+
+    let start = Instant::now();
+    let (payments, whole) = prover.run(chain.snapshot(), orders, |proved, merged| {
+        eprintln!("proved {proved}/{count}, merged {merged}/{}", count - 1);
+    })?;
+    let block = Block::seal(rng, app, whole, &payments)?;
+    let proving = start.elapsed();
+    let (_, aggregate) = race::check_and_settle(rng, app, &mut chain, &block)?;
+    let payments = Arc::new(payments);
+    let separate = race::check_separately(rng, app, &payments, |_, _| {})?;
+    let parallel = checkers.verify(&payments)?;
+    let times = [proving, aggregate, separate];
+    let result = Showdown::new(&block, &payments, times, Some(parallel))?;
+    println!("{}", serde_json::to_string_pretty(&result)?);
+    Ok(())
+}
+
+fn start_prover(cores: usize) -> Result<Prover, Error> {
+    const CORES_PER_WORKER: usize = 3;
+    let workers = match std::env::var("ONE_PROOF_WORKERS") {
+        Ok(value) => value.parse()?,
+        Err(_) => cores.div_ceil(CORES_PER_WORKER),
+    };
+    Prover::start(workers.max(1), CORES_PER_WORKER.min(cores))
+}

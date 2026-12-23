@@ -9,7 +9,7 @@ export const note = v.object({
   stamp: v.number(),
 });
 
-/** Both ways of checking one block. The engine measures it; see src/race.rs. */
+/** Both ways of checking one block. The engine measures it; see engine/src/race.rs. */
 export const showdown = v.object({
   payments: v.number(),
   aggregate_ms: v.number(),

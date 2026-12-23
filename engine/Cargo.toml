@@ -1,0 +1,19 @@
+[package]
+name = "one-proof"
+version = "0.1.0"
+description = "Live 1,000 private payments challenge: the same Tachyon payments, verified one by one and as a single aggregate proof."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+zcash_tachyon = { git = "https://github.com/tachyon-zcash/tachyon", rev = "c4f648da9a011a10b9046e15e731acdb6323de8e" }
+# `asm` is off in the wallet crate; it makes proving about 17% faster on Apple silicon.
+ragu = { git = "https://github.com/tachyon-zcash/ragu", rev = "a116e8a19500eb471538987d4643dac84e2b4a59", default-features = false, features = ["asm"] }
+blake2b_simd = "1"
+rand = { version = "0.10", default-features = false, features = ["std_rng", "sys_rng"] }
+rayon = "1.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

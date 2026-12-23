@@ -1,6 +1,6 @@
 "use node";
 
-/** Runs the Rust engine (src/round.rs) for one round and reports what it says. */
+/** Runs the Rust engine (engine/src/round.rs) for one round and reports what it says. */
 
 import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";

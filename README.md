@@ -97,10 +97,10 @@ returns its payments.
 
 | File | What is in it |
 | --- | --- |
-| [`src/tachyon.rs`](src/tachyon.rs) | Notes, payments, merging, blocks and the chain |
-| [`src/round.rs`](src/round.rs) | One block for the backend |
-| [`src/race.rs`](src/race.rs) | Test payments and the comparison |
-| [`src/prover.rs`](src/prover.rs), [`src/checker.rs`](src/checker.rs) | The bench's threads |
+| [`engine/src/tachyon`](engine/src/tachyon) | Notes, payments, merging, blocks and the chain |
+| [`engine/src/round.rs`](engine/src/round.rs) | One block for the backend |
+| [`engine/src/race.rs`](engine/src/race.rs) | Test payments and the comparison |
+| [`engine/src/prover.rs`](engine/src/prover.rs), [`engine/src/checker.rs`](engine/src/checker.rs) | The bench's threads |
 | [`convex/game.ts`](convex/game.ts) | What the page can see and do |
 | [`convex/rounds.ts`](convex/rounds.ts), [`convex/engine.ts`](convex/engine.ts) | The steps of a block, and running the engine |
 | [`web/`](web) | The page |
