@@ -77,6 +77,10 @@
     <section id="merging">
       <h2>Merging proofs</h2>
       <p>Merging works because the proofs are <b>recursive</b>: a proof can state that two other proofs were valid. Someone who trusts the new proof doesn’t need to see the two inside it.</p>
+      <figure>
+        <div class="tree" id="tree" role="img" aria-label="A thousand proofs merge in pairs, round after round, until one is left"></div>
+        <figcaption>All 1,000 proofs of the record block, and the 999 merges that turn them into one. The bright line follows payment <span id="followed">289</span>. Move across the picture to follow another.</figcaption>
+      </figure>
       <p>Merges in the same round don’t depend on each other, so they can run at the same time on different processors. A merged proof is also no bigger than the ones that went in, which is why the final proof is the same size for 2 payments and for 1,000.</p>
     </section>
 

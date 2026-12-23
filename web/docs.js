@@ -1,6 +1,7 @@
-// The docs page: where you are in it, and commands to copy.
+// The docs page: where you are in it, commands to copy, and a picture of the merges.
 import { copies } from "/copy.js";
 import { $ } from "/dom.js";
+import { drawTree } from "/merge-tree.js";
 
 /* ── Contents ── */
 
@@ -36,3 +37,5 @@ for (const command of document.querySelectorAll(".command")) {
   copies(button, () => command.querySelector("code").textContent);
   command.append(button);
 }
+
+drawTree();

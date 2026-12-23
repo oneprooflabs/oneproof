@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { sprite } from "./icon-sprite.mjs";
 
-const scripts = ["benchmark.js", "burner.js", "copy.js", "docs.js", "dom.js", "fire.js", "footer.js", "format.js", "home.js", "icons.js", "scramble.js", "server.js", "squares.js", "svg.js", "transfer.js"];
+const scripts = ["benchmark.js", "burner.js", "copy.js", "docs.js", "dom.js", "fire.js", "footer.js", "format.js", "home.js", "icons.js", "merge-tree.js", "scramble.js", "server.js", "squares.js", "svg.js", "transfer.js"];
 const images = ["icon.svg", "apple-icon.png", "og.png"];
 const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
 

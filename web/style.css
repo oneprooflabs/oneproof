@@ -229,6 +229,14 @@ figure { margin: 0; }
 .docs .stages li { margin: 0; padding: 1.5rem; background: var(--card); counter-increment: stage; }
 .stages h3::before { content: counter(stage); margin-right: 0.6rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stages p { margin-top: 0.4rem; color: var(--soft); text-wrap: pretty; }
+.tree { cursor: crosshair; touch-action: pan-y; }
+.tree svg { display: block; width: 100%; overflow: visible; }
+.docs svg text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.branch, .trail { fill: none; stroke: #fff; }
+.trail { stroke-width: 1.75; }
+.joint, .final { fill: #fff; }
+.halo { fill: rgb(255 255 255 / 0.18); }
+#followed { color: var(--text); font-variant-numeric: tabular-nums; }
 .reality tbody th { font-weight: 600; }
 .reality td { color: var(--soft); }
 .commands { border-radius: 6px; background: var(--card); }
