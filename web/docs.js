@@ -1,7 +1,8 @@
-// The docs page: where you are in it, commands to copy, and a picture of the merges.
+// The docs page: where you are in it, commands to copy, and its two pictures.
 import { copies } from "/copy.js";
 import { $ } from "/dom.js";
 import { drawTree } from "/merge-tree.js";
+import { drawSpeed } from "/speed-chart.js";
 
 /* ── Contents ── */
 
@@ -38,4 +39,9 @@ for (const command of document.querySelectorAll(".command")) {
   command.append(button);
 }
 
+/* ── Pictures ── */
+
 drawTree();
+const load = (file) => fetch(file).then((response) => response.json());
+const [sizes, record] = await Promise.all([load("/sizes.json"), load("/record.json")]);
+drawSpeed([...sizes, record].sort((a, b) => a.payments - b.payments));

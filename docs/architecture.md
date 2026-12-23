@@ -105,7 +105,7 @@ Rune Icons package and serves them as one file, `/icons.svg`.
 | [`pages/`](../web/pages) | One file per address: `/`, `/transfer` and `/docs` |
 | `home.js`, `transfer.js`, `docs.js` | What each page does |
 | [`benchmark.js`](../web/benchmark.js) | The benchmark on the home page: the recorded run, its replay or a live block |
-| [`merge-tree.js`](../web/merge-tree.js) | The picture of the merges in the docs |
+| [`merge-tree.js`](../web/merge-tree.js), [`speed-chart.js`](../web/speed-chart.js) | The two pictures in the docs |
 | [`squares.js`](../web/squares.js) | The field of squares, one for each proof or payment |
 | [`scramble.js`](../web/scramble.js) | The scramble between your view of a transfer and the chain's |
 | [`icons.js`](../web/icons.js), [`copy.js`](../web/copy.js) | Icons drawn by a script, and the button that copies text |

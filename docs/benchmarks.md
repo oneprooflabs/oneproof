@@ -36,7 +36,7 @@ little over a millisecond a payment, mostly signatures, and rebuilding the block
 commitments, which grows with the square of the block. A curve with those three
 parts, fitted to the blocks of 1, 100 and 1,000 payments, is within 1% of the other
 blocks except the one of 50, where it is 7% too fast. It peaks at about 68× near 500
-payments. The peak is a fit, not a measurement.
+payments. The site's docs page draws it. The peak is a fit, not a measurement.
 
 A block also has a size limit. One Tachyon stamp covers at most 16,383 tachygrams and
 a payment publishes up to 13, so the engine stops at 1,000 payments.

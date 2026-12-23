@@ -98,7 +98,24 @@
     <section id="speed-limit">
       <h2>The speed limit</h2>
       <p>Merging a thousand proofs doesn’t make a block a thousand times faster to check. The gain climbs quickly, then tops out at about <b class="peak">68×</b>.</p>
-      <p>As a block grows, more payments share the fixed cost, so the gain rises. Then the commitments catch up. By our fit the best size is around <span>500</span> payments, and by 1,000 the gain has eased to 64×.</p>
+      <figure class="card limit">
+        <div class="readout">
+          <p class="lead-in"><b id="at-gain">64×</b><span id="at-size">faster at 1,000 payments</span></p>
+          <dl>
+            <div><dt>Separate proofs</dt><dd id="at-separate">106.9 s</dd></div>
+            <div><dt>Merged proof</dt><dd id="at-one">1.67 s</dd></div>
+          </dl>
+        </div>
+        <div class="chart" id="chart" role="slider" tabindex="0" aria-label="Payments in the block" aria-valuemin="1" aria-valuemax="1000"></div>
+        <div class="parts-bar" aria-hidden="true"><i id="part-fixed"></i><i id="part-each"></i><i id="part-square"></i></div>
+        <dl class="costs">
+          <div><dt>The proof <b id="share-fixed"></b></dt><dd>About 0.1 seconds, whatever the block size.</dd></div>
+          <div><dt>Each payment <b id="share-each"></b></dt><dd>A little over a millisecond, mostly for signatures.</dd></div>
+          <div><dt>Commitments <b id="share-square"></b></dt><dd>They cover the whole block, and grow faster than it does.</dd></div>
+        </dl>
+        <figcaption>Dots are measured blocks, and the line is fitted to the ones with 1, 100 and 1,000 payments. The bar splits the merged proof’s time by that fit. Move across the chart to try other sizes.</figcaption>
+      </figure>
+      <p>As a block grows, more payments share the fixed cost, so the gain rises. Then the commitments catch up. By our fit the best size is around <span id="best">500</span> payments, and by 1,000 the gain has eased to 64×.</p>
       <h3>The size limit</h3>
       <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so oneproof stops a block at 1,000 payments. The record block is as big as a block here can get.</p>
       <h3>The other cost</h3>

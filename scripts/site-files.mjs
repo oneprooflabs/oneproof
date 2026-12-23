@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { sprite } from "./icon-sprite.mjs";
 
-const scripts = ["benchmark.js", "burner.js", "copy.js", "docs.js", "dom.js", "fire.js", "footer.js", "format.js", "home.js", "icons.js", "merge-tree.js", "scramble.js", "server.js", "squares.js", "svg.js", "transfer.js"];
+const scripts = ["benchmark.js", "burner.js", "copy.js", "docs.js", "dom.js", "fire.js", "footer.js", "format.js", "home.js", "icons.js", "merge-tree.js", "scramble.js", "server.js", "speed-chart.js", "squares.js", "svg.js", "transfer.js"];
 const images = ["icon.svg", "apple-icon.png", "og.png"];
 const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
 
@@ -13,6 +13,7 @@ export const files = {
   ...Object.fromEntries(images.map((image) => [image, `web/images/${image}`])),
   ...Object.fromEntries(fonts.map((font) => [font, `web/fonts/${font}`])),
   "record.json": "benchmarks/challenge-1000.json",
+  "sizes.json": "benchmarks/block-sizes.json",
   "convex.js": "node_modules/convex/dist/browser.bundle.js",
 };
 
