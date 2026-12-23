@@ -30,6 +30,7 @@ body { overflow-x: clip; background: var(--background); color: #fff; font: 400 1
 ::selection { background: var(--flare); color: #0b0605; }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
 [hidden] { display: none !important; }
+body:not(.replay) .replay-only, .replay .live-only { display: none !important; }
 a { color: inherit; }
 ul { padding: 0; list-style: none; }
 
@@ -93,6 +94,8 @@ main > section:not(.hero) { padding-top: clamp(6rem, 11vw, 9rem); }
 /* ── Race ── */
 .run { display: grid; grid-template-columns: auto auto; gap: 0.5rem 0.75rem; }
 .run .hint { grid-column: 1 / -1; }
+div.run { max-width: 21rem; }
+#replay { justify-self: start; }
 .sizes { display: flex; padding: 4px; border: 0; border-radius: 4px; background: var(--raised); }
 .sizes label { display: grid; place-items: center; min-width: 3rem; padding: 0 0.7rem; border-radius: 3px; color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; }
 .sizes label:hover { color: #fff; }
@@ -157,6 +160,9 @@ th:last-child, td:last-child { padding-right: 0; }
 th { color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
 tbody:empty { display: none; }
 
+.lead { max-width: 60ch; margin-bottom: 1.5rem; font-size: 1.125rem; text-wrap: pretty; }
+pre { padding: 1.25rem 1.5rem; border-radius: 6px; background: var(--card); overflow-x: auto; font: 1rem/1.7 ui-monospace, Menlo, monospace; }
+
 /* ── What's real ── */
 .truth { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .truth li { margin-top: 1rem; color: #d2d2d2; text-wrap: pretty; }
@@ -179,6 +185,7 @@ footer a:hover { color: #fff; }
   .lane { padding: 0.75rem; }
   .wall { aspect-ratio: 1; }
   .caption { min-height: 3em; }
+  .boom { font-size: 2.125rem; }
   .boom small { font-size: 0.875rem; }
 }
 @media (prefers-reduced-motion: reduce) {

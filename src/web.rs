@@ -54,6 +54,7 @@ pub fn router(game: Arc<Game>) -> Router {
             "/record.json",
             asset!("application/json", "results/challenge-1000.json"),
         )
+        .route("/og.png", asset!("image/png", "web/og.png"))
         .route("/fire.webp", asset!("image/webp", "web/fire.webp"))
         .route("/api/events", get(events))
         .route("/api/me", get(me))

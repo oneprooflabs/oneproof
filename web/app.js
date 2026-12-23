@@ -140,7 +140,7 @@ function drawResult(block) {
     fact("Whole block", `${size(block.separate_total_bytes)} → ${size(block.aggregate_total_bytes)}`),
     fact(`One by one on all ${block.cores} cores`, `${seconds(block.separate_parallel_ms)} s`),
   );
-  const text = `${plural(block.payments, "private payment")}, one proof. Checked in ${seconds(block.aggregate_ms)}s instead of ${seconds(block.separate_ms)}s, ${factor(times(block))} faster. Tachyon proof merging, live and open source: https://github.com/oneprooflabs/one-proof`;
+  const text = `${plural(block.payments, "private payment")}, one proof. Checked in ${seconds(block.aggregate_ms)}s instead of ${seconds(block.separate_ms)}s, ${factor(times(block))} faster. Tachyon proof merging, open source: https://one-proof.vercel.app`;
   $("copy").onclick = async () => {
     await navigator.clipboard.writeText(text);
     $("copy").textContent = "Copied";
@@ -363,12 +363,69 @@ function update(next) {
 
 record = await fetch("/record.json").then((response) => response.json()).catch(() => null);
 drawRecord();
-const events = new EventSource("/api/events");
-events.onmessage = (event) => {
-  const next = JSON.parse(event.data);
-  if (next.current) update(next);
-};
-events.onerror = () => {
-  $("status").textContent = "Reconnecting";
-  $("status").classList.remove("live");
-};
+
+/* ── Replay: the same screens, driven by the recorded run ── */
+
+const RECORDED = { block: 1, proved: 0, merged: 0, elapsed_ms: 0 };
+let playing = 0;
+
+function showRecording(ms) {
+  const total = record.payments;
+  const over = ms >= record.separate_ms;
+  view = {
+    blocks: over ? [{ ...record, block: 1 }] : [],
+    current: {
+      ...RECORDED,
+      phase: over ? "idle" : "racing",
+      payments: total,
+      proved: total,
+      checked: Math.floor(total * Math.min(1, ms / record.separate_ms)),
+      separate_ms: Math.min(ms, record.separate_ms),
+      aggregate_ms: ms >= record.aggregate_ms ? record.aggregate_ms : null,
+    },
+  };
+  drawRace();
+  $("stage").textContent = over
+    ? `Recorded run: ${plural(total, "payment")} checked both ways.`
+    : `Recorded run: ${plural(total, "payment")}. Both clocks start together here; they were measured one after the other.`;
+  if (!over) $("one-time").textContent = seconds(Math.min(ms, record.aggregate_ms));
+}
+
+function replay() {
+  cancelAnimationFrame(playing);
+  if ($("replay").dataset.playing) return finish();
+  $("replay").dataset.playing = "yes";
+  $("replay").textContent = "Skip to the result";
+  const start = performance.now();
+  const tick = () => {
+    const ms = performance.now() - start;
+    if (ms >= record.separate_ms) return finish();
+    showRecording(ms);
+    playing = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function finish() {
+  delete $("replay").dataset.playing;
+  $("replay").textContent = "Replay the race";
+  showRecording(Infinity);
+}
+
+function connect() {
+  const events = new EventSource("/api/events");
+  events.onmessage = (event) => {
+    const next = JSON.parse(event.data);
+    if (next.current) update(next);
+  };
+  events.onerror = () => {
+    $("status").textContent = "Reconnecting";
+    $("status").classList.remove("live");
+  };
+}
+
+if (document.body.classList.contains("replay")) {
+  $("status").textContent = "Recorded run";
+  $("replay").addEventListener("click", replay);
+  if (record) finish();
+} else connect();

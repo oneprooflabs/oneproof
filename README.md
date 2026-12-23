@@ -12,6 +12,9 @@ in a block into one, and then races the two ways of checking that block:
 - **One by one:** check every payment's own proof.
 - **One proof:** check a single proof that covers all of them.
 
+[**Watch the record run**](https://one-proof.vercel.app) as a replay, or run the app
+yourself to make new proofs.
+
 ## The record run
 
 1,000 payments in one block, on an Apple M5 Pro with 15 cores
@@ -52,6 +55,12 @@ cargo run --release -- bench 10
 | `ONE_PROOF_ADDR` | `127.0.0.1:4100` | Address to listen on |
 | `ONE_PROOF_MAX_RUN` | `1000` | Most test payments a visitor can start at once |
 | `ONE_PROOF_WORKERS` | cores / 3 | Payments proved at the same time, three threads each |
+
+### Publish the replay
+
+`sh scripts/build-site.sh` writes a static site to `dist/`. It plays back
+`results/challenge-1000.json` and needs no server; `vercel.json` uses it. Nothing
+is proved there, so racing and paying need the app itself.
 
 ### Host it for other people
 

@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Proof: 1,000 private payments, one proof</title>
 <meta name="description" content="Send private test payments and watch Tachyon check a whole block with a single proof, raced live against checking every payment.">
+<meta property="og:title" content="1,000 private payments. One proof.">
+<meta property="og:description" content="Checked in 1.67 seconds instead of 107. Built on Tachyon, the proposed Zcash upgrade.">
+<meta property="og:image" content="https://one-proof.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050506">
 <link rel="icon" href="/icon.svg">
 <link rel="preload" href="/google-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,7 +20,7 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96ZM49 24H53a4 4 0 0 1 4 4V72a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4V42.6l-5.9 4.2a3.4 3.4 0 0 1-5.4-2.8v-4.4a5 5 0 0 1 2-4L46 25a5 5 0 0 1 3-1Z"/></svg>one proof</a>
-    <nav aria-label="Main"><a href="#race">Race</a><a href="#pay">Pay</a><a href="#record">Record</a><a href="#real">What’s real</a></nav>
+    <nav aria-label="Main"><a href="#race">Race</a><a class="live-only" href="#pay">Pay</a><a href="#record">Record</a><a href="#real">What’s real</a></nav>
     <a class="status" href="#race" id="status" role="status">Connecting</a>
   </div>
 </header>
@@ -28,8 +32,8 @@
   <div class="wrap words">
     <h1>1,000 private payments. <span>One proof.</span></h1>
     <div class="pitch">
-      <p>Tachyon, the proposed Zcash upgrade, checked 1,000 private payments in 1.7 seconds. One by one took 107. Race it yourself.</p>
-      <div class="buttons"><a class="button ink" href="#race">Start a race</a><a class="button glass" href="#pay">Send a payment</a></div>
+      <p>Tachyon, the proposed Zcash upgrade, checked 1,000 private payments in 1.7 seconds. One by one took 107. <span class="live-only">Race it yourself.</span><span class="replay-only">Watch both, at full length.</span></p>
+      <div class="buttons"><a class="button ink live-only" href="#race">Start a race</a><a class="button ink replay-only" href="#race">Watch the race</a><a class="button glass live-only" href="#pay">Send a payment</a><a class="button glass replay-only" href="https://github.com/oneprooflabs/one-proof">Get the code</a></div>
     </div>
   </div>
 </section>
@@ -37,7 +41,11 @@
 <section class="wrap" id="race" aria-labelledby="race-title">
   <div class="head">
     <h2 id="race-title">Same payments. Two ways to check them.</h2>
-    <form id="run-form" class="run">
+    <div class="run replay-only">
+      <button class="button ink" id="replay" type="button">Replay the race</button>
+      <p class="hint">A recording of a real run, at its measured speed. Takes 107 seconds.</p>
+    </div>
+    <form id="run-form" class="run live-only">
       <fieldset class="sizes"><legend class="hidden">Payments in the race</legend></fieldset>
       <button class="button ink" type="submit">Start race</button>
       <p class="hint" id="run-hint" role="status"></p>
@@ -64,7 +72,7 @@
   </div>
 </section>
 
-<section class="wrap" id="pay" aria-labelledby="pay-title">
+<section class="wrap live-only" id="pay" aria-labelledby="pay-title">
   <div class="head"><h2 id="pay-title">Pay a friend. Keep it off the public board.</h2></div>
   <div class="goal">
     <p><strong id="settled">0</strong> of 1,000 private payments settled on this chain</p>
@@ -107,12 +115,22 @@
   <div class="head"><h2 id="record-title"></h2></div>
   <div class="scale" id="scale"></div>
   <p class="note" id="record-note"></p>
+  <div class="live-only">
   <h3 class="sub">Blocks on this chain</h3>
   <div class="table"><table>
     <thead><tr><th>Block</th><th>Payments</th><th>One by one</th><th>One proof</th><th>Faster</th><th>Proof data</th></tr></thead>
     <tbody id="blocks"></tbody>
   </table></div>
   <p class="empty" id="no-blocks">No blocks yet. Start a race to make the first one.</p>
+  </div>
+</section>
+
+<section class="wrap replay-only" id="run-it" aria-labelledby="run-title">
+  <div class="head"><h2 id="run-title">Run the live version</h2></div>
+  <p class="lead">This site plays back a recording. The full app makes new proofs, lets you race up to 1,000 payments, and lets friends pay each other. It needs Git, Rust and a computer with a few cores.</p>
+  <pre><code>git clone https://github.com/oneprooflabs/one-proof
+cd one-proof
+cargo run --release</code></pre>
 </section>
 
 <section class="wrap" id="real" aria-labelledby="real-title">
@@ -121,10 +139,12 @@
     <div class="tile"><h3>Real</h3><ul>
       <li>Every payment spends a shielded note and carries its own proof, made by the open-source Tachyon library.</li>
       <li>The proofs are merged into one. Each block then has to pass every check, and double spends are rejected.</li>
-      <li>Times are measured on this server, on the same payments, moments apart.</li>
+      <li class="live-only">Times are measured on this server, on the same payments, moments apart.</li>
+      <li class="replay-only">The times come from one recorded run on an Apple M5 Pro. The raw result is in the source.</li>
     </ul></div>
     <div class="tile"><h3>Not yet</h3><ul>
-      <li>This is one demo server with its own small chain. It isn’t the Zcash network, and restarting it wipes everything.</li>
+      <li class="replay-only">Nothing is proved while you watch. This site replays the recording.</li>
+      <li>The demo runs on its own small chain. It isn’t the Zcash network, and restarting it wipes everything.</li>
       <li>The server holds the demo wallets, so its host could see payments. A real wallet keeps its own keys.</li>
       <li>Making and merging proofs takes far longer than checking them. The win is for every node that checks the block.</li>
       <li>“One by one” means Tachyon proofs without merging. It isn’t a benchmark of Zcash today.</li>
