@@ -7,13 +7,13 @@ use std::sync::Arc;
 use ragu::{Pcd, Proof, WalletRank, pasta::Pasta, udon::field::Field as _};
 use rand::rngs::StdRng;
 use zcash_tachyon::{
-    Anchor, Note, Tachygram, TachygramSetPoly,
+    Anchor, Note, Tachygram, TachygramSetCommit,
     pasta::Fp,
     stamp::proof::{App, pool},
     witness,
 };
 
-use super::{Block, Error, epoch, field, proof_error, tachygrams};
+use super::{Block, Error, epoch, field, proof_error, set_poly, tachygrams};
 
 pub(super) struct StampEntry {
     pub(super) prev: Anchor,
@@ -191,11 +191,8 @@ impl Chain {
             return Err("double spend: a tachygram was already published".into());
         }
         let prev = self.now.tip;
-        let commit = tachygrams
-            .iter()
-            .copied()
-            .collect::<TachygramSetPoly>()
-            .commit();
+        let members: Vec<_> = tachygrams.iter().copied().map(Fp::from).collect();
+        let commit = TachygramSetCommit::from(set_poly::commit(&members));
         let after = prev.next_stamp(epoch(), &commit).map_err(proof_error)?;
 
         self.seen.extend(fresh);

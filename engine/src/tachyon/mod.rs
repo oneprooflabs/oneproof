@@ -3,8 +3,10 @@
 
 mod block;
 mod chain;
+mod coverage;
 mod keys;
 mod payment;
+mod set_poly;
 #[cfg(test)]
 mod tests;
 

@@ -13,7 +13,8 @@ use zcash_tachyon::{
 };
 
 use super::{
-    Bytes, Error, Keys, OwnedNote, Proved, Published, Snapshot, epoch, proof_error, sighash, txid,
+    Bytes, Error, Keys, OwnedNote, Proved, Published, Snapshot, coverage, epoch, proof_error,
+    sighash, txid,
 };
 
 /// A payment waiting to be proved.
@@ -178,10 +179,8 @@ pub fn merge(
 impl Payment {
     /// Everything a node checks about this payment, using its own proof.
     pub fn verify(&self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
-        self.published
-            .verify(rng, app, &self.sighash, &[])
-            .map_err(proof_error)?;
-        Ok(())
+        self.published.verify_signatures(&self.sighash)?;
+        coverage::verify(rng, app, &self.published, &[])
     }
 
     pub fn bytes(&self) -> Result<Bytes, Error> {

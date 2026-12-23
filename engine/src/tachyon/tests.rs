@@ -43,6 +43,8 @@ fn payments_settle_across_blocks() {
     let single = payments[0].bytes().unwrap().proofs;
     assert_eq!(block.bytes().unwrap().proofs, single);
 
+    coverage_matches_the_library(app, &mut block);
+
     // Dropping a covered payment or breaking its signature fails the block.
     let adjunct = block.adjuncts.pop().unwrap();
     assert!(block.verify(rng, app).is_err());
@@ -85,4 +87,43 @@ fn payments_settle_across_blocks() {
     block.verify(rng, app).unwrap();
     let error = chain.settle(&block).unwrap_err().to_string();
     assert!(error.contains("double spend"), "{error}");
+}
+
+/// The engine checks coverage with its own code, so it has to accept and refuse
+/// what the library does. Signatures are left out: both would stop there.
+fn coverage_matches_the_library(app: &App<'_>, block: &mut Block) {
+    let agree = |block: &Block, valid: bool, what: &str| {
+        let bundles: Vec<_> = block.adjuncts.iter().map(|(bundle, ..)| bundle).collect();
+        let rng = &mut new_rng();
+        let ours = coverage::verify(rng, app, &block.aggregate, &bundles);
+        let library = block.aggregate.verify_covered(&bundles);
+        let library = library.is_ok_and(|(digests, _)| {
+            (block.aggregate.verify_proof(rng, app, &digests)).is_ok_and(|valid| valid)
+        });
+        assert_eq!((ours.is_ok(), library), (valid, valid), "{what}");
+    };
+    agree(block, true, "untouched");
+
+    let adjunct = block.adjuncts[0].clone();
+    block.adjuncts.push(adjunct.clone());
+    agree(block, false, "a payment covered twice");
+    block.adjuncts.truncate(1);
+
+    let bundle = &mut block.adjuncts[0].0;
+    bundle.fee_auth = bundle.actions[0].tachygrams.0;
+    agree(block, false, "a repeated tachygram");
+    block.adjuncts[0] = adjunct.clone();
+
+    // The same tachygrams, so only the action digests give these away.
+    let actions = &mut block.adjuncts[0].0.actions;
+    let (first, second) = (actions[0].tachygrams, actions[1].tachygrams);
+    (actions[0].tachygrams, actions[1].tachygrams) = (second, first);
+    agree(block, false, "tachygrams moved between actions");
+    block.adjuncts[0] = adjunct.clone();
+
+    let fee = &mut block.adjuncts[0].0.fee;
+    fee.v_fee = 1_u64.try_into().unwrap();
+    agree(block, false, "a different fee");
+    block.adjuncts[0] = adjunct;
+    agree(block, true, "restored");
 }

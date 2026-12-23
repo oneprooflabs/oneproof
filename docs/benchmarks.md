@@ -38,6 +38,9 @@ parts, fitted to the blocks of 1, 100 and 1,000 payments, is within 1% of the ot
 blocks except the one of 50, where it is 7% too fast. It peaks at about 68× near 500
 payments. The site's docs page draws it. The peak is a fit, not a measurement.
 
+These runs built the commitments one member at a time. The engine now uses FFTs, so
+that part no longer grows with the square of the block.
+
 A block also has a size limit. One Tachyon stamp covers at most 16,383 tachygrams and
 a payment publishes up to 13, so the engine stops at 1,000 payments.
 

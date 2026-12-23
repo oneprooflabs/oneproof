@@ -6,13 +6,13 @@ use rand::rngs::StdRng;
 use zcash_tachyon::stamp::proof::App;
 
 use super::payment::publish;
-use super::{Error, Partial, Payment, Published, Stripped, proof_error, sighash, txid};
+use super::{Error, Partial, Payment, Published, Stripped, coverage, proof_error, sighash, txid};
 
 /// A block as a node receives it: one bundle keeps the aggregate proof, every
 /// other payment travels without one.
 pub struct Block {
     pub(super) aggregate: Published,
-    sighash: [u8; 32],
+    pub(super) sighash: [u8; 32],
     pub(super) adjuncts: Vec<(Stripped, [u8; 32], [u8; 32])>,
 }
 
@@ -60,10 +60,8 @@ impl Block {
             bundle.verify_signatures(sighash)?;
             bundles.push(bundle);
         }
-        self.aggregate
-            .verify(rng, app, &self.sighash, &bundles)
-            .map_err(proof_error)?;
-        Ok(())
+        self.aggregate.verify_signatures(&self.sighash)?;
+        coverage::verify(rng, app, &self.aggregate, &bundles)
     }
 
     pub fn bytes(&self) -> Result<Bytes, Error> {

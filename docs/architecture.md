@@ -48,6 +48,8 @@ Inside `tachyon/`:
 | [`keys.rs`](../engine/src/tachyon/keys.rs) | Wallet keys and notes |
 | [`payment.rs`](../engine/src/tachyon/payment.rs) | Proving one payment and merging proofs |
 | [`block.rs`](../engine/src/tachyon/block.rs) | Sealing and verifying a block |
+| [`coverage.rs`](../engine/src/tachyon/coverage.rs) | Checking that one stamp covers exactly the block's payments |
+| [`set_poly.rs`](../engine/src/tachyon/set_poly.rs) | The set commitments a stamp is checked against, built with FFTs |
 | [`chain.rs`](../engine/src/tachyon/chain.rs) | The chain: settling, double spends, saving and loading |
 
 ## Backend
