@@ -1,4 +1,4 @@
-// The speed limit: how much faster a block is to check as it grows, and why it stops.
+// The speed limit: how much faster a block is to check as it grows.
 import { $ } from "./dom.js";
 import { type Block, count, factor, plural, seconds, times } from "./format.js";
 import { shape } from "./svg.js";
@@ -9,22 +9,23 @@ const SNAP = 12; // Pixels within which the pointer settles on a measured block.
 export function drawSpeed(blocks: Block[]) {
   const large = blocks.at(-1)!;
   const most = large.payments;
-  // A fixed cost, a cost per payment and one that grows with the square of the block:
-  // the curve through three measured blocks that has exactly those three parts.
-  const anchors = [blocks[0], blocks.at(-2)!, large];
-  const merged = (payments: number) => anchors.reduce((total, block) => total + anchors.reduce(
-    (part, other) => (other === block ? part : (part * (payments - other.payments)) / (block.payments - other.payments)),
-    block.aggregate_ms,
-  ), 0);
-  const fixed = merged(0);
-  const square = (merged(2) - 2 * merged(1) + fixed) / 2;
-  const each = merged(1) - fixed - square;
-  const separate = (payments: number) => (large.separate_ms / most) * payments;
-  const gain = (payments: number) => separate(payments) / merged(payments);
-  const best = Math.sqrt(fixed / square);
+  // The proof costs the same in every block and the rest is per payment, so a line
+  // through the smallest and largest blocks splits the time between the two.
+  const each = (large.aggregate_ms - blocks[0].aggregate_ms) / (most - blocks[0].payments);
+  const fixed = blocks[0].aggregate_ms - each * blocks[0].payments;
 
-  for (const element of document.querySelectorAll(".peak")) element.textContent = factor(gain(best));
-  $("best").textContent = count(Math.round(best / 100) * 100);
+  /** The block of this size if it was measured, or else one evenly between its neighbors. */
+  function blockOf(payments: number): Block {
+    const next = Math.max(1, blocks.findIndex((block) => block.payments >= payments));
+    const [below, above] = [blocks[next - 1], blocks[next]];
+    const part = (payments - below.payments) / (above.payments - below.payments);
+    const between = (from: number, to: number) => from + (to - from) * part;
+    return {
+      payments,
+      aggregate_ms: between(below.aggregate_ms, above.aggregate_ms),
+      separate_ms: between(below.separate_ms, above.separate_ms),
+    };
+  }
 
   const holder = $("chart");
   let chosen = most;
@@ -54,8 +55,8 @@ export function drawSpeed(blocks: Block[]) {
     }
 
     const curve = Array.from({ length: 161 }, (_, step) => {
-      const payments = most ** (step / 160);
-      return `${step ? "L" : "M"}${x(payments).toFixed(1)} ${y(gain(payments)).toFixed(1)}`;
+      const payments = Math.min(most, most ** (step / 160));
+      return `${step ? "L" : "M"}${x(payments).toFixed(1)} ${y(times(blockOf(payments))).toFixed(1)}`;
     }).join("");
     shape(svg, "path", { d: `${curve}L${right} ${bottom}L${left} ${bottom}Z`, fill: "url(#fade)" });
     shape(svg, "path", { d: curve, class: "curve" });
@@ -74,8 +75,9 @@ export function drawSpeed(blocks: Block[]) {
   /** Read the chart at `payments`: from the block itself if it was measured, or else the fit. */
   function choose(payments: number) {
     chosen = payments;
-    const block = blocks.find((each) => each.payments === payments);
-    const value = block ? times(block) : gain(payments);
+    const measured = blocks.some((block) => block.payments === payments);
+    const block = blockOf(payments);
+    const value = times(block);
     const [cx, cy] = [String(axes.x(payments)), String(axes.y(value))];
     for (const dot of [cursor.halo, cursor.dot]) {
       dot.setAttribute("cx", cx);
@@ -86,11 +88,11 @@ export function drawSpeed(blocks: Block[]) {
     cursor.line.setAttribute("y1", cy);
 
     $("at-gain").textContent = factor(value);
-    $("at-size").textContent = `faster at ${plural(payments, "payment")}${block ? "" : ", estimated"}`;
-    $("at-separate").textContent = `${seconds(block?.separate_ms ?? separate(payments))} s`;
-    $("at-one").textContent = `${seconds(block?.aggregate_ms ?? merged(payments))} s`;
-    const parts = { fixed, each: each * payments, square: square * payments ** 2 };
-    const total = merged(payments);
+    $("at-size").textContent = `faster at ${plural(payments, "payment")}${measured ? "" : ", estimated"}`;
+    $("at-separate").textContent = `${seconds(block.separate_ms)} s`;
+    $("at-one").textContent = `${seconds(block.aggregate_ms)} s`;
+    const parts = { fixed, each: each * payments };
+    const total = fixed + each * payments;
     for (const [part, ms] of Object.entries(parts)) {
       $(`part-${part}`).style.flexGrow = String(ms / total);
       $(`share-${part}`).textContent = `${Math.round((ms / total) * 100)}%`;

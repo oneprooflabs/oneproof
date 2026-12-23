@@ -1,63 +1,57 @@
 # Benchmarks
 
-## The record run
+## The record
 
 1,000 payments in one block, on an Apple M5 Pro with 15 cores. The raw result is in
-[`benchmarks/challenge-1000.json`](../benchmarks/challenge-1000.json).
-
-| | One by one | One proof | |
-| --- | ---: | ---: | ---: |
-| Time to check | 106.9 s | 1.67 s | **64× faster** |
-| Time to check, separate proofs on all 15 cores | 13.0 s | 1.67 s | **7.8× faster** |
-| Proof data | 6.2 MB | 6.2 KB | **1,000× smaller** |
-| Whole block | 7.0 MB | 0.76 MB | **9.2× smaller** |
-
-Proving and merging the block took 40 minutes. That is a single run, so expect some
-variation.
-
-## The faster check
-
-That run used the Tachyon library's own check, which builds the block's commitments
-one member at a time and works on one thread. The engine now builds them with FFTs
-and checks the bundles on every core. On a second block of 1,000 payments, on the
-same machine ([raw result](../benchmarks/verify-1000.json)):
+[`benchmarks/verify-1000.json`](../benchmarks/verify-1000.json).
 
 | | Separate proofs | One proof | |
 | --- | ---: | ---: | ---: |
-| One by one | 109.5 s | 0.18 s | **610× faster** |
-| Separate proofs on all 15 cores | 13.3 s | 0.18 s | **74× faster** |
+| Time to check, on all 15 cores | 13.3 s | 0.18 s | **74× faster** |
+| Time to check, separate proofs one by one | 109.5 s | 0.18 s | **610× faster** |
+| Proof data | 6.2 MB | 6.2 KB | **1,000× smaller** |
+| Whole block | 7.0 MB | 0.76 MB | **9.2× smaller** |
 
-The second row is the fair comparison. In the first, the one proof uses every core
-and the separate proofs use one.
+The first row is the fair comparison, and the one the site leads with. In the second,
+the one proof uses every core and the separate proofs use one.
 
-The library's check takes 1.56 s for this block. The engine's takes 0.96 s when held
-to one thread. A test runs both checks on the same blocks and expects the same answer.
+## The first run
+
+An earlier block of 1,000 payments
+([raw result](../benchmarks/challenge-1000.json)) was checked with the Tachyon
+library's own check, which builds the block's commitments one member at a time and
+works on one thread. It took 1.67 s, against 106.9 s for the separate proofs one by
+one (64×) and 13.0 s on all 15 cores (7.8×). Proving and merging that block took 40
+minutes.
+
+The engine now builds the commitments with FFTs and checks the bundles on every core.
+On the record block the library's check takes 1.56 s, and the engine's takes 0.96 s
+when held to one thread. A test runs both checks on the same blocks and expects the
+same answer.
 
 ## The speed limit
 
-Smaller blocks, one run each on the same machine. The raw results are in
+Smaller blocks on the same machine. The raw results are in
 [`benchmarks/block-sizes.json`](../benchmarks/block-sizes.json).
 
-| Payments | One by one | One proof | Gain |
-| ---: | ---: | ---: | ---: |
-| 1 | 0.10 s | 0.10 s | 1.0× |
-| 2 | 0.21 s | 0.11 s | 2.0× |
-| 5 | 0.53 s | 0.11 s | 4.8× |
-| 10 | 1.06 s | 0.12 s | 9.1× |
-| 20 | 2.10 s | 0.13 s | 17× |
-| 50 | 5.43 s | 0.17 s | 31× |
-| 100 | 10.79 s | 0.22 s | 48× |
-| 1,000 | 106.9 s | 1.67 s | 64× |
+| Payments | One by one | On all 15 cores | One proof | Gain on all cores |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.11 s | 0.16 s | 0.11 s | 1.0× |
+| 2 | 0.22 s | 0.16 s | 0.11 s | 1.4× |
+| 5 | 0.55 s | 0.16 s | 0.11 s | 1.5× |
+| 10 | 1.10 s | 0.19 s | 0.11 s | 1.7× |
+| 20 | 2.20 s | 0.36 s | 0.11 s | 3.2× |
+| 50 | 5.51 s | 0.76 s | 0.11 s | 6.7× |
+| 100 | 11.02 s | 1.38 s | 0.12 s | 12× |
+| 1,000 | 109.5 s | 13.3 s | 0.18 s | 74× |
 
-Checking a block with one proof has three costs: the proof itself (about 0.1 s), a
-little over a millisecond a payment, mostly signatures, and rebuilding the block's
-commitments, which grows with the square of the block. A curve with those three
-parts, fitted to the blocks of 1, 100 and 1,000 payments, is within 1% of the other
-blocks except the one of 50, where it is 7% too fast. It peaks at about 68× near 500
-payments. The site's docs page draws it. The peak is a fit, not a measurement.
+The gain compares the one proof with the faster way of checking the separate ones. For
+a single payment that is one by one, because the other gives each proof one thread.
 
-These runs also used the library's check. The engine's own no longer grows with the
-square of the block, so this peak does not apply to it.
+Checking a block with one proof has two costs: the proof itself (about 0.11 s) and
+about 0.07 ms a payment for its signatures and commitments. A line through the blocks
+of 1 and 1,000 payments is within 1% of the others. So the gain keeps rising with the
+block, and the site's docs page draws it.
 
 A block also has a size limit. One Tachyon stamp covers at most 16,383 tachygrams and
 a payment publishes up to 13, so the engine stops at 1,000 payments.
@@ -65,7 +59,10 @@ a payment publishes up to 13, so the engine stops at 1,000 payments.
 To repeat the runs:
 
 ```sh
-for n in 1 2 5 10 20 50 100; do cargo run --release -- bench $n; done | jq -s . > benchmarks/block-sizes.json
+for n in 1 2 5 10 20 50 100; do
+  cargo run --release -- bench $n $n.block > /dev/null
+  cargo run --release -- verify $n.block
+done | jq -s . > benchmarks/block-sizes.json
 ```
 
 ## Run it yourself
@@ -109,4 +106,4 @@ and reports the median, because one check is short enough for the scheduler to m
   whose proof system is different.
 - One thread per core is the best case for checking payments separately.
 - Merging moves work from every checker to one prover. Making the proofs takes far
-  longer than checking them, which is why `proving_ms` is always reported.
+  longer than checking them, which is why `bench` always reports `proving_ms`.

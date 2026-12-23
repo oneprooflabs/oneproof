@@ -11,7 +11,7 @@ export const files: Record<string, string> = {
   "style.css": "web/style.css",
   ...Object.fromEntries(images.map((image) => [image, `web/images/${image}`])),
   ...Object.fromEntries(fonts.map((font) => [font, `web/fonts/${font}`])),
-  "record.json": "benchmarks/challenge-1000.json",
+  "record.json": "benchmarks/verify-1000.json",
   "sizes.json": "benchmarks/block-sizes.json",
   "convex.js": "node_modules/convex/dist/browser.bundle.js",
 };

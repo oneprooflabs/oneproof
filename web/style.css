@@ -253,11 +253,9 @@ figure { margin: 0; }
 .parts-bar i { flex: 1 1 0; border-radius: 1px; }
 #part-fixed { background: #fff; }
 #part-each { background: #8c8c8c; }
-#part-square { background: #474747; }
-.costs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 1.75rem; margin-top: 1.25rem; font-size: 0.9375rem; }
+.costs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem 1.75rem; margin-top: 1.25rem; font-size: 0.9375rem; }
 .costs dt::before { content: ""; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.5rem; border-radius: 1px; background: #fff; }
 .costs div:nth-child(2) dt::before { background: #8c8c8c; }
-.costs div:nth-child(3) dt::before { background: #474747; }
 .costs b { margin-left: 0.25rem; font-variant-numeric: tabular-nums; }
 .costs dd { margin: 0.35rem 0 0; color: var(--muted); text-wrap: pretty; }
 .reality tbody th { font-weight: 600; }

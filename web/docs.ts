@@ -1,7 +1,7 @@
 // The docs page: where you are in it, commands to copy, and its two pictures.
 import { copies } from "./copy.js";
 import { $ } from "./dom.js";
-import type { Block } from "./format.js";
+import { type Recorded, onEveryCore } from "./format.js";
 import { drawTree } from "./merge-tree.js";
 import { drawSpeed } from "./speed-chart.js";
 
@@ -45,5 +45,5 @@ for (const command of document.querySelectorAll(".command")) {
 
 drawTree();
 const load = <T>(file: string): Promise<T> => fetch(file).then((response) => response.json());
-const [sizes, record] = await Promise.all([load<Block[]>("/sizes.json"), load<Block>("/record.json")]);
-drawSpeed([...sizes, record].sort((a, b) => a.payments - b.payments));
+const [sizes, record] = await Promise.all([load<Recorded[]>("/sizes.json"), load<Recorded>("/record.json")]);
+drawSpeed([...sizes, record].map(onEveryCore).sort((a, b) => a.payments - b.payments));

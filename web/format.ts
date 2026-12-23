@@ -7,6 +7,16 @@ export interface Block {
   separate_ms: number;
 }
 
+/** A recorded block also has the separate proofs' time with one thread per core. */
+export interface Recorded extends Block {
+  separate_parallel_ms: number;
+}
+
+/** The merged proof is checked on every core, so give the separate proofs every core too,
+ *  unless there are so few that one after another is faster. */
+export const onEveryCore = (block: Recorded): Block =>
+  ({ ...block, separate_ms: Math.min(block.separate_ms, block.separate_parallel_ms) });
+
 export const count = (n: number) => n.toLocaleString("en-US");
 export const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
 export const seconds = (ms: number) => (ms / 1000).toFixed(ms < 100_000 ? 2 : 1);

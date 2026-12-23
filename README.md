@@ -42,20 +42,17 @@ A stamp covers at most 16,383 tachygrams, so the engine caps blocks at 1,000 pay
 ## Benchmark
 
 1,000 payments with one input and two outputs each, on an Apple M5 Pro with 15 cores
-([raw result](benchmarks/challenge-1000.json)):
+([raw result](benchmarks/verify-1000.json)):
 
-- Aggregate verification: 1.67 s
-- Separate verification, sequential: 106.9 s (64×)
-- Separate verification, one thread per core: 13.0 s (7.8×)
+- Aggregate verification: 0.18 s
+- Separate verification, one thread per core: 13.3 s (74×)
+- Separate verification, sequential: 109.5 s (610×)
 - Proof size: 6,208 bytes aggregated, 6.2 MB separate (1,000×)
 - Block size: 0.76 MB aggregated, 7.0 MB separate (9.2×)
-- Proving and aggregation: 40 min
+- Proving and aggregation: about 40 min
 
-Those figures use the Tachyon library's own check. The engine's check takes 0.18 s for
-a block of that size, against 13.3 s for separate proofs on every core (74×,
-[raw result](benchmarks/verify-1000.json)).
-
-These are single-run figures. Verification times include signature checks and exclude
+Aggregate verification is the median of nine runs and uses every core. The separate
+figures are single runs. Verification times include signature checks and exclude
 proving, networking and disk. The baseline is Tachyon without aggregation, not
 Zcash's current proof system. [`docs/benchmarks.md`](docs/benchmarks.md) covers the
 methodology, smaller block sizes and how verification cost scales.

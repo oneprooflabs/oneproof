@@ -1,6 +1,6 @@
 // The benchmark on the home page: the recorded run, its replay, or a block being proved now.
 import { $, say } from "./dom.js";
-import { type Block, count, duration, factor, plural, seconds, size, times } from "./format.js";
+import { type Block, type Recorded, count, duration, factor, onEveryCore, plural, seconds, size, times } from "./format.js";
 import { dress } from "./icons.js";
 import { type View, call, game, server } from "./server.js";
 import { drawSquares } from "./squares.js";
@@ -65,7 +65,7 @@ function showRecord() {
   cancelAnimationFrame(frame);
   mode = "record";
   if (record) drawResult(record);
-  tell("A recorded run of 1,000 payments.");
+  tell("A recorded run of 1,000 payments, with both sides on all 15 cores.");
   drawButtons();
 }
 
@@ -161,5 +161,6 @@ server.onUpdate(game.view, {}, (next) => {
   else drawButtons();
 });
 
-record = await fetch("/record.json").then((response) => response.json()).catch(() => null);
+record = await fetch("/record.json").then((response) => response.json())
+  .then((block: Recorded) => onEveryCore(block)).catch(() => null);
 if (mode === "record") showRecord();

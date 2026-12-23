@@ -39,7 +39,7 @@
       <p>Oneproof is a working system, not a simulation. People claim test credits and pay each other. A server proves every payment, builds a block and settles it on a small chain. Then it checks the same block twice, with the separate proofs and with the merged one, and publishes both times.</p>
       <dl class="facts">
         <div><dt>Payments in the largest block</dt><dd>1,000</dd></div>
-        <div><dt>Time to check it</dt><dd>1.67 s</dd></div>
+        <div><dt>Time to check it</dt><dd>0.18 s</dd></div>
         <div><dt>Size of its proof</dt><dd>6,208 bytes</dd></div>
       </dl>
     </section>
@@ -97,41 +97,40 @@
 
     <section id="speed-limit">
       <h2>The speed limit</h2>
-      <p>Merging a thousand proofs doesn’t make a block a thousand times faster to check. The gain climbs quickly, then tops out at about <b class="peak">68×</b>.</p>
+      <p>Merging a thousand proofs doesn’t make a block a thousand times faster to check. The gain grows with the block and reaches 74× at 1,000 payments, which is as big as a block here can get.</p>
       <figure class="card limit">
         <div class="readout">
-          <p class="lead-in"><b id="at-gain">64×</b><span id="at-size">faster at 1,000 payments</span></p>
+          <p class="lead-in"><b id="at-gain">74×</b><span id="at-size">faster at 1,000 payments</span></p>
           <dl>
-            <div><dt>Separate proofs</dt><dd id="at-separate">106.9 s</dd></div>
-            <div><dt>Merged proof</dt><dd id="at-one">1.67 s</dd></div>
+            <div><dt>Separate proofs</dt><dd id="at-separate">13.27 s</dd></div>
+            <div><dt>Merged proof</dt><dd id="at-one">0.18 s</dd></div>
           </dl>
         </div>
         <div class="chart" id="chart" role="slider" tabindex="0" aria-label="Payments in the block" aria-valuemin="1" aria-valuemax="1000"></div>
-        <div class="parts-bar" aria-hidden="true"><i id="part-fixed"></i><i id="part-each"></i><i id="part-square"></i></div>
+        <div class="parts-bar" aria-hidden="true"><i id="part-fixed"></i><i id="part-each"></i></div>
         <dl class="costs">
-          <div><dt>The proof <b id="share-fixed"></b></dt><dd>About 0.1 seconds, whatever the block size.</dd></div>
-          <div><dt>Each payment <b id="share-each"></b></dt><dd>A little over a millisecond, mostly for signatures.</dd></div>
-          <div><dt>Commitments <b id="share-square"></b></dt><dd>They cover the whole block, and grow faster than it does.</dd></div>
+          <div><dt>The proof <b id="share-fixed"></b></dt><dd>About 0.11 seconds, whatever the block size.</dd></div>
+          <div><dt>Each payment <b id="share-each"></b></dt><dd>About 0.07 milliseconds, for its signatures and its share of the commitments.</dd></div>
         </dl>
-        <figcaption>Dots are measured blocks, and the line is fitted to the ones with 1, 100 and 1,000 payments. The bar splits the merged proof’s time by that fit. Move across the chart to try other sizes.</figcaption>
+        <figcaption>Dots are measured blocks, and the line between them is an estimate. Both sides use all 15 cores of our test machine. The bar splits the merged proof’s time. Move across the chart to try other sizes.</figcaption>
       </figure>
-      <p>As a block grows, more payments share the fixed cost, so the gain rises. Then the commitments catch up. By our fit the best size is around <span id="best">500</span> payments, and by 1,000 the gain has eased to 64×.</p>
+      <p>As a block grows, more payments share the fixed cost, so the gain rises. Small blocks gain little, because a machine with 15 cores checks 15 separate proofs at once. Even at 1,000 payments, the proof is still more than half of the work.</p>
       <h3>The size limit</h3>
-      <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so Oneproof stops a block at 1,000 payments. The record block is as big as a block here can get.</p>
+      <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so Oneproof stops a block at 1,000 payments. That size limit, and not the checking, is what ends the curve.</p>
       <h3>The other cost</h3>
-      <p>Merging moves work rather than removing it. The 1,000-payment block took 40 minutes to prove and merge, and 1.67 seconds to check. The slow part happens once, for whoever builds the block. The fast part happens on every node.</p>
+      <p>Merging moves work rather than removing it. A block of 1,000 payments takes about 40 minutes to prove and merge, and 0.18 seconds to check. The slow part happens once, for whoever builds the block. The fast part happens on every node.</p>
     </section>
 
     <section id="method">
       <h2>How we measure</h2>
       <ul>
-        <li>Both sides check the same payments, with the same library, on the same machine.</li>
+        <li>Both sides check the same payments on the same machine, an Apple M5 Pro, and both use all 15 of its cores.</li>
         <li>Both times include signature checks. Neither includes proving, merging, networking or disk access.</li>
-        <li>“Separate” means one proof after another. Spread over all 15 cores of our test machine, the separate proofs took 13.05 seconds, so the merged proof was 7.8× faster than that.</li>
+        <li>One after another, the 1,000 separate proofs took 109.5 seconds. That makes the merged proof 610× faster, but it compares one core with 15, so we don’t lead with it.</li>
         <li>The comparison is Tachyon with and without merging. It says nothing about the speed of Zcash today, which uses a different proof system.</li>
-        <li>Each result is a single run, so expect small differences if you repeat it.</li>
+        <li>The merged proof’s time is the median of nine checks. The separate proofs were checked once, so expect small differences if you repeat it.</li>
       </ul>
-      <p>The 1,000 payments in the record block were test payments between two wallets, generated by the benchmark. Live blocks are timed on the server that proves them, which is slower.</p>
+      <p>The 1,000 payments in the record block were test payments between two wallets, generated by the benchmark. Live blocks are timed on the server that proves them, which is slower, and their separate proofs are checked one after another.</p>
     </section>
 
     <section id="limits">
@@ -191,7 +190,7 @@
         <li><a href="https://seanbowe.com/blog/tachyon-scaling-zcash-oblivious-synchronization/">Tachyon: Scaling Zcash with Oblivious Synchronization</a><span>Sean Bowe, 2025. The original proposal</span></li>
         <li><a href="https://eprint.iacr.org/2025/2031">A Note on Notes</a><span>Sean Bowe and Ian Miers, 2025. The paper on nullifiers and synchronization</span></li>
         <li><a href="https://eprint.iacr.org/2019/1021">Recursive Proof Composition without a Trusted Setup</a><span>Sean Bowe, Jack Grigg and Daira Hopwood, 2019. The Halo paper</span></li>
-        <li><a href="/record.json">Raw result of the record block</a><span>1,000 payments, as printed by the benchmark</span></li>
+        <li><a href="/record.json">Raw result of the record block</a><span>1,000 payments, as printed by the verify command</span></li>
         <li><a href="https://github.com/tachyon-zcash">Tachyon and Ragu source code</a><span>Oneproof pins zcash_tachyon at c4f648d and Ragu at a116e8a</span></li>
       </ul>
     </section>

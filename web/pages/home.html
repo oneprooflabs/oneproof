@@ -1,5 +1,5 @@
 <title>Oneproof: 1,000 private payments, one proof</title>
-<meta name="description" content="A thousand shielded payments, merged into one 6.2 KB proof and checked in 1.67 seconds. Built on Tachyon, the proposed Zcash scaling upgrade.">
+<meta name="description" content="A thousand shielded payments, merged into one 6.2 KB proof and checked in 0.18 seconds. Built on Tachyon, the proposed Zcash scaling upgrade.">
 <script src="/convex.js" defer></script>
 <script type="module" src="/home.js"></script>
 <script type="module" src="/benchmark.js"></script>
@@ -11,26 +11,26 @@
   <div class="wrap words">
     <h1>1,000 private payments. <span>One proof.</span></h1>
     <div class="pitch">
-      <p>Built on <a href="https://tachyon.z.cash/">Tachyon</a>, the proposed scaling upgrade for Zcash. It merges the proofs of a whole block into one, so the block is checked in 1.67 seconds instead of 106.9.</p>
+      <p>Built on <a href="https://tachyon.z.cash/">Tachyon</a>, the proposed scaling upgrade for Zcash. It merges the proofs of a whole block into one, so the block is checked in 0.18 seconds instead of 13.3.</p>
       <div class="buttons"><a class="button ink" href="/transfer">Make a transfer<svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right"/></svg></a><a class="button glass" href="/docs">Read the docs</a></div>
     </div>
   </div>
 </section>
 <section class="wrap benchmark" aria-labelledby="benchmark-title">
   <div class="opening">
-    <h2 id="benchmark-title">64× faster to check. <span>1,000× smaller.</span></h2>
+    <h2 id="benchmark-title">74× faster to check. <span>1,000× smaller.</span></h2>
     <p>Every node on a private network has to check the proof in every payment. Merge the proofs first, and each node checks just one.</p>
   </div>
   <div class="versus">
     <div class="card">
       <p class="name" id="separate-name">1,000 separate proofs</p>
-      <p class="clock"><span id="separate-time">106.9</span><small>seconds</small></p>
+      <p class="clock"><span id="separate-time">13.27</span><small>seconds</small></p>
       <canvas id="separate-squares" aria-hidden="true"></canvas>
       <p class="name"><span id="separate-size">6.21 MB</span> to download</p>
     </div>
     <div class="card">
       <p class="name">1 merged proof</p>
-      <p class="clock"><span id="one-time">1.67</span><small>seconds</small></p>
+      <p class="clock"><span id="one-time">0.18</span><small>seconds</small></p>
       <canvas id="one-squares" aria-hidden="true"></canvas>
       <p class="name"><span>6.2 KB</span> to download</p>
     </div>
