@@ -16,7 +16,7 @@ in a block into one, and then races the two ways of checking that block:
 
 ## The record run
 
-1,000 payments in one block, on an Apple M5 Pro with 15 cores
+1,000 payments in one block, on one machine with 15 cores
 ([raw result](benchmarks/challenge-1000.json)):
 
 | | One by one | One proof | |
