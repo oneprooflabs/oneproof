@@ -1,1 +1,14 @@
-{}
+{
+  "aggregate_ms": 1665.78875,
+  "aggregate_proof_bytes": 6208,
+  "aggregate_total_bytes": 761243,
+  "block": 1,
+  "cores": 15,
+  "finished_at": 1798007748,
+  "payments": 1000,
+  "proving_ms": 2393793.648875,
+  "separate_ms": 106939.242369,
+  "separate_parallel_ms": 13049.017292,
+  "separate_proof_bytes": 6208000,
+  "separate_total_bytes": 6996000
+}
