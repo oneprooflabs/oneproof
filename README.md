@@ -68,6 +68,17 @@ cargo run --release -- bench 1000
 progress to stderr. `ONEPROOF_WORKERS` sets the number of concurrent proving workers
 and defaults to one per three cores. Fewer workers use less memory.
 
+Verifying takes far less than proving, so a block can be saved and checked elsewhere:
+
+```sh
+cargo run --release -- bench 10 ten.block   # prove, race and save the block
+cargo run --release -- verify ten.block     # check it and repeat the comparison
+```
+
+`verify` trusts nothing in the file. It derives every transaction id and signature hash
+from the bundles, requires the block and the separate proofs to be for the same
+payments, and exits with an error if anything does not verify.
+
 ## Repository
 
 - [`engine/`](engine): Rust crate for proving, aggregation, verification and the CLI

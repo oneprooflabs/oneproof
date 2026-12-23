@@ -27,16 +27,21 @@ pub struct Showdown {
     pub aggregate_total_bytes: usize,
     pub separate_total_bytes: usize,
     /// Proving every payment and merging the proofs into one.
-    pub proving_ms: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proving_ms: Option<f64>,
+}
+
+/// How long each part of a comparison took. A saved block was proved earlier,
+/// and a round does not spend time on the parallel check.
+pub struct Times {
+    pub aggregate: Duration,
+    pub separate: Duration,
+    pub parallel: Option<Duration>,
+    pub proving: Option<Duration>,
 }
 
 impl Showdown {
-    pub fn new(
-        block: &Block,
-        payments: &[Payment],
-        [proving, aggregate, separate]: [Duration; 3],
-        parallel: Option<Duration>,
-    ) -> Result<Self, Error> {
+    pub fn new(block: &Block, payments: &[Payment], times: &Times) -> Result<Self, Error> {
         let ours = block.bytes()?;
         let (mut proofs, mut total) = (0, 0);
         for payment in payments {
@@ -46,15 +51,15 @@ impl Showdown {
         }
         Ok(Self {
             payments: payments.len(),
-            aggregate_ms: millis(aggregate),
-            separate_ms: millis(separate),
-            separate_parallel_ms: parallel.map(millis),
+            aggregate_ms: millis(times.aggregate),
+            separate_ms: millis(times.separate),
+            separate_parallel_ms: times.parallel.map(millis),
             cores: std::thread::available_parallelism()?.get(),
             aggregate_proof_bytes: ours.proofs,
             separate_proof_bytes: proofs,
             aggregate_total_bytes: ours.total,
             separate_total_bytes: total,
-            proving_ms: millis(proving),
+            proving_ms: times.proving.map(millis),
         })
     }
 }

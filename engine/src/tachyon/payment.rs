@@ -13,8 +13,8 @@ use zcash_tachyon::{
 };
 
 use super::{
-    Bytes, Error, Keys, OwnedNote, Proved, Published, Snapshot, coverage, epoch, proof_error,
-    sighash, txid,
+    Bytes, Error, Keys, OwnedNote, Proved, Published, Snapshot, coverage, epoch, malformed,
+    proof_error, sighash, txid,
 };
 
 /// A payment waiting to be proved.
@@ -130,12 +130,7 @@ pub fn prove_payment(
         carrier,
         members: 1,
     };
-    let payment = Payment {
-        txid: txid(&published.commitment()),
-        published,
-        sighash,
-    };
-    Ok((payment, partial))
+    Ok((Payment::new(published), partial))
 }
 
 pub(super) fn publish(
@@ -186,6 +181,24 @@ pub fn merge(
 }
 
 impl Payment {
+    /// A published payment. What is signed follows from the bundle.
+    fn new(published: Published) -> Self {
+        let commitment = published.commitment();
+        Self {
+            published,
+            txid: txid(&commitment),
+            sighash: sighash(&commitment),
+        }
+    }
+
+    pub fn read(reader: &mut &[u8]) -> Result<Self, Error> {
+        Published::read(reader).map(Self::new).map_err(malformed)
+    }
+
+    pub fn write(&self, wire: &mut Vec<u8>) -> Result<(), Error> {
+        self.published.write(wire).map_err(malformed)
+    }
+
     /// Everything a node checks about this payment, using its own proof.
     pub fn verify(&self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
         coverage::verify(rng, app, (&self.published, &self.sighash), &[])
@@ -193,7 +206,7 @@ impl Payment {
 
     pub fn bytes(&self) -> Result<Bytes, Error> {
         let mut wire = Vec::new();
-        self.published.write(&mut wire).map_err(proof_error)?;
+        self.write(&mut wire)?;
         Ok(Bytes {
             proofs: self
                 .published

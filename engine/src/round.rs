@@ -13,7 +13,7 @@ use rand::rngs::StdRng;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::race::{self, House, Showdown, millis};
+use crate::race::{self, House, Showdown, Times, millis};
 use crate::tachyon::{self, App, Block, Chain, Error, Keys, MAX_INPUTS, Note, Order, OwnedNote};
 
 #[derive(Deserialize)]
@@ -175,7 +175,13 @@ pub fn run(folder: &Path) -> Result<(), Error> {
             "event": "checked", "checked": checked, "separate_ms": millis(spent),
         }));
     })?;
-    let result = Showdown::new(&block, &payments, [proving, aggregate, separate], None)?;
+    let times = Times {
+        aggregate,
+        separate,
+        parallel: None,
+        proving: Some(proving),
+    };
+    let result = Showdown::new(&block, &payments, &times)?;
     tell(json!({ "event": "done", "result": result }))
 }
 

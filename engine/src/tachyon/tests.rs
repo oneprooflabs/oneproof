@@ -1,9 +1,11 @@
+use rayon::prelude::*;
+
 use super::*;
 
 /// One mint, two chained blocks, and the attacks a node must reject.
 #[test]
 fn payments_settle_across_blocks() {
-    let app = &*new_app().unwrap();
+    let app = test_app();
     let rng = &mut new_rng();
     let (alice, bob) = (Keys::random(rng), Keys::random(rng));
     let mut chain = Chain::new();
@@ -126,4 +128,36 @@ fn coverage_matches_the_library(app: &App<'_>, block: &mut Block) {
     agree(block, false, "a different fee");
     block.adjuncts[0] = adjunct;
     agree(block, true, "restored");
+}
+
+/// Nothing in a block is there for show: changing any part of it is noticed.
+#[test]
+fn no_byte_of_a_block_can_change() {
+    const HEADER: usize = 16;
+    const PROOF_SAMPLES: usize = 24;
+    let app = test_app();
+    let accepts = |bytes: &[u8]| {
+        Block::read(&mut &bytes[..]).is_ok_and(|block| block.verify(&mut new_rng(), app).is_ok())
+    };
+    let block = Block::read(&mut &FIXTURE[HEADER..]).unwrap();
+    let mut wire = Vec::new();
+    block.write(&mut wire).unwrap();
+    assert!(accepts(&wire));
+
+    let proof = block.aggregate.stamp.proof.to_bytes().unwrap();
+    let start = (wire.windows(proof.len()))
+        .position(|part| part == proof)
+        .unwrap();
+    // Changes to the proof get as far as checking it, so try only some of them.
+    let step = proof.len() / PROOF_SAMPLES;
+    let missed: Vec<_> = (0..wire.len())
+        .into_par_iter()
+        .filter(|at| !(start..start + proof.len()).contains(at) || (at - start) % step == 0)
+        .filter(|&at| {
+            let mut changed = wire.clone();
+            changed[at] ^= 1 << (at % 8);
+            accepts(&changed)
+        })
+        .collect();
+    assert!(missed.is_empty(), "unnoticed changes at {missed:?}");
 }

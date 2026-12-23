@@ -60,6 +60,16 @@ Any size from 1 to 1,000 works. Progress goes to standard error and the result t
 standard output, so `> result.json` saves just the result. Set `ONEPROOF_WORKERS` to
 change how many payments are proved at once. Fewer workers need less memory.
 
+To check a block without proving it again, save it and use `verify`:
+
+```sh
+cargo run --release -- bench 100 hundred.block
+cargo run --release -- verify hundred.block
+```
+
+`verify` prints the same fields without `proving_ms`. It checks the block nine times
+and reports the median, because one check is short enough for the scheduler to matter.
+
 ## What each number is
 
 | Field | Meaning |

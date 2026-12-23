@@ -28,15 +28,18 @@ Step 4 is only the comparison. The payments have already settled by then.
 
 ## Engine
 
-The engine has two commands. `bench` makes test payments, proves them on every core
-and prints one result. `round` handles one block for the backend and exits.
+The engine has three commands. `bench` makes test payments, proves them on every core,
+prints one result and can save the block. `verify` checks a saved block and repeats the
+comparison. `round` handles one block for the backend and exits.
 
 | File in [`engine/src`](../engine/src) | What is in it |
 | --- | --- |
 | [`main.rs`](../engine/src/main.rs) | The command line |
 | [`bench.rs`](../engine/src/bench.rs) | The `bench` command |
+| [`verify.rs`](../engine/src/verify.rs) | The `verify` command |
+| [`archive.rs`](../engine/src/archive.rs) | The file a block is saved in, with its payments' own proofs |
 | [`round.rs`](../engine/src/round.rs) | The `round` command and its JSON |
-| [`race.rs`](../engine/src/race.rs) | Test payments and the comparison both commands report |
+| [`race.rs`](../engine/src/race.rs) | Test payments and the comparison every command reports |
 | [`prover.rs`](../engine/src/prover.rs) | The bench's proving threads |
 | [`checker.rs`](../engine/src/checker.rs) | The bench's checking threads |
 | [`tachyon/`](../engine/src/tachyon) | Everything that calls the Tachyon library |

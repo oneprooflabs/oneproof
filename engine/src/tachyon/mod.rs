@@ -48,12 +48,28 @@ pub fn new_app() -> Result<Arc<App<'static>>, Error> {
     app.map(Arc::from).map_err(|e| format!("{e:?}").into())
 }
 
+/// One application for every test, because each takes a second to build.
+#[cfg(test)]
+pub fn test_app() -> &'static App<'static> {
+    static APP: std::sync::OnceLock<Arc<App<'static>>> = std::sync::OnceLock::new();
+    APP.get_or_init(|| new_app().unwrap())
+}
+
+/// Two payments in one block, saved by `oneproof bench 2 <file>`. Save it again
+/// when Tachyon's pinned revision changes what a proof looks like.
+#[cfg(test)]
+pub const FIXTURE: &[u8] = include_bytes!("../../testdata/two-payments.block");
+
 pub fn new_rng() -> StdRng {
     StdRng::try_from_rng(&mut SysRng).expect("operating system randomness")
 }
 
 fn proof_error(error: impl std::fmt::Debug) -> Error {
     format!("proof failed: {error:?}").into()
+}
+
+fn malformed(error: impl std::fmt::Display) -> Error {
+    format!("malformed block: {error}").into()
 }
 
 fn field(bytes: [u8; 32]) -> Result<Fp, Error> {

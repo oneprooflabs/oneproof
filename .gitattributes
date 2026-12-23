@@ -1,4 +1,5 @@
 * text=auto eol=lf
+*.block binary
 
 # Hide generated files in diffs and leave them out of the language statistics.
 convex/_generated/** linguist-generated

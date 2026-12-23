@@ -1,16 +1,19 @@
 //! The bench: race one block of test payments on this machine.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
+use crate::archive;
 use crate::checker::Checkers;
 use crate::prover::Prover;
-use crate::race::{self, House, Showdown};
+use crate::race::{self, House, Showdown, Times};
 use crate::tachyon::{self, App, Block, Chain, Error, MAX_BLOCK_PAYMENTS};
 
-/// Race one block of test payments on every core of this machine.
-pub fn run(count: usize) -> Result<(), Error> {
+/// Race one block of test payments on every core of this machine, and save it
+/// to `file` for the `verify` command.
+pub fn run(count: usize, file: Option<&Path>) -> Result<(), Error> {
     if !(1..=MAX_BLOCK_PAYMENTS).contains(&count) {
         return Err(format!("Pick between 1 and {MAX_BLOCK_PAYMENTS} payments.").into());
     }
@@ -30,12 +33,20 @@ pub fn run(count: usize) -> Result<(), Error> {
     })?;
     let block = Block::seal(rng, app, whole, &payments)?;
     let proving = start.elapsed();
+    if let Some(file) = file {
+        archive::save(file, &block, &payments)?;
+    }
     let (_, aggregate) = race::check_and_settle(rng, app, &mut chain, &block)?;
     let payments = Arc::new(payments);
     let separate = race::check_separately(rng, app, &payments, |_, _| {})?;
     let parallel = checkers.verify(&payments)?;
-    let times = [proving, aggregate, separate];
-    let result = Showdown::new(&block, &payments, times, Some(parallel))?;
+    let times = Times {
+        aggregate,
+        separate,
+        parallel: Some(parallel),
+        proving: Some(proving),
+    };
+    let result = Showdown::new(&block, &payments, &times)?;
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
 }

@@ -6,7 +6,9 @@ use rand::rngs::StdRng;
 use zcash_tachyon::stamp::proof::App;
 
 use super::payment::publish;
-use super::{Error, Partial, Payment, Published, Stripped, coverage, proof_error, sighash, txid};
+use super::{
+    Error, Partial, Payment, Published, Stripped, coverage, malformed, proof_error, sighash, txid,
+};
 
 /// A block as a node receives it: one bundle keeps the aggregate proof, every
 /// other payment travels without one.
@@ -49,6 +51,42 @@ impl Block {
         })
     }
 
+    /// Read what [`write`](Self::write) wrote. Transaction ids and signature
+    /// hashes are not in the bytes: they are worked out from each bundle, so a
+    /// file cannot claim them.
+    pub fn read(reader: &mut &[u8]) -> Result<Self, Error> {
+        let aggregate = Published::read(&mut *reader).map_err(malformed)?;
+        let adjuncts = (0..aggregate.stamp.adjuncts.len())
+            .map(|_| {
+                let bundle = Stripped::read(&mut *reader).map_err(malformed)?;
+                let commitment = bundle.commitment();
+                Ok((bundle, txid(&commitment), sighash(&commitment)))
+            })
+            .collect::<Result<_, Error>>()?;
+        Ok(Self {
+            sighash: sighash(&aggregate.commitment()),
+            aggregate,
+            adjuncts,
+        })
+    }
+
+    /// The block as a node receives it: the bundle with the proof, then the
+    /// others in the order their payments were made.
+    pub fn write(&self, wire: &mut Vec<u8>) -> Result<(), Error> {
+        self.aggregate.write(&mut *wire).map_err(malformed)?;
+        for (bundle, ..) in &self.adjuncts {
+            bundle.write(&mut *wire).map_err(malformed)?;
+        }
+        Ok(())
+    }
+
+    /// The transactions in the block.
+    pub fn txids(&self) -> BTreeSet<[u8; 32]> {
+        (self.adjuncts.iter().map(|(_, txid, _)| *txid))
+            .chain([txid(&self.aggregate.commitment())])
+            .collect()
+    }
+
     /// Everything a node checks about the block's payments, with one proof.
     pub fn verify(&self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
         let listed: BTreeSet<_> = self.adjuncts.iter().map(|(_, txid, _)| *txid).collect();
@@ -63,10 +101,7 @@ impl Block {
 
     pub fn bytes(&self) -> Result<Bytes, Error> {
         let mut wire = Vec::new();
-        self.aggregate.write(&mut wire).map_err(proof_error)?;
-        for (bundle, ..) in &self.adjuncts {
-            bundle.write(&mut wire).map_err(proof_error)?;
-        }
+        self.write(&mut wire)?;
         Ok(Bytes {
             proofs: self
                 .aggregate
