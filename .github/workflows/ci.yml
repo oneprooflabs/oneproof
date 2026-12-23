@@ -43,5 +43,5 @@ jobs:
           cargo build --release --locked
           mkdir chain
           job='{"notes_per_wallet":5,"note_credits":20,"payments":[],'
-          echo "$job\"wallets\":2,\"house\":0}" | target/release/one-proof round chain | grep '"settled"'
-          echo "$job\"wallets\":0,\"house\":2}" | target/release/one-proof round chain | grep '"done"'
+          echo "$job\"wallets\":2,\"house\":0}" | target/release/oneproof round chain | grep '"settled"'
+          echo "$job\"wallets\":0,\"house\":2}" | target/release/oneproof round chain | grep '"done"'

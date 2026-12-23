@@ -22,7 +22,7 @@ import { ROUND_LIMIT_MS } from "./limits";
 const PROGRESS_MS = 400;
 
 /** Convex may reuse this machine for the next round, so keep what is slow to get. */
-const CACHE = join(tmpdir(), "one-proof");
+const CACHE = join(tmpdir(), "oneproof");
 
 async function engine(): Promise<string> {
   const path = join(CACHE, `engine-${binary.sha256}`);

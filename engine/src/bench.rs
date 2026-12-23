@@ -42,7 +42,7 @@ pub fn run(count: usize) -> Result<(), Error> {
 
 fn start_prover(cores: usize) -> Result<Prover, Error> {
     const CORES_PER_WORKER: usize = 3;
-    let workers = match std::env::var("ONE_PROOF_WORKERS") {
+    let workers = match std::env::var("ONEPROOF_WORKERS") {
         Ok(value) => value.parse()?,
         Err(_) => cores.div_ceil(CORES_PER_WORKER),
     };

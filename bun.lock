@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "one-proof",
+      "name": "oneproof",
       "dependencies": {
         "convex": "^1.52.0",
       },

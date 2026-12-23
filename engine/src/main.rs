@@ -15,11 +15,11 @@ const HELP: &str = "\
 oneproof: the same private payments, checked one by one and all at once.
 
 Usage:
-  one-proof bench <payments>   Race one block and print the result as JSON
-  one-proof round <folder>     Run one round for the Convex backend
+  oneproof bench <payments>   Race one block and print the result as JSON
+  oneproof round <folder>     Run one round for the Convex backend
 
 Environment:
-  ONE_PROOF_WORKERS   Payments the bench proves at once, on three cores each
+  ONEPROOF_WORKERS    Payments the bench proves at once, on three cores each
                       (default cores / 3)";
 
 fn main() -> Result<(), Error> {
