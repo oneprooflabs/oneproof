@@ -1,0 +1,11 @@
+{
+  "payments": 1000,
+  "aggregate_ms": 179.398959,
+  "separate_ms": 109473.666037,
+  "separate_parallel_ms": 13272.590583,
+  "cores": 15,
+  "aggregate_proof_bytes": 6208,
+  "separate_proof_bytes": 6208000,
+  "aggregate_total_bytes": 761243,
+  "separate_total_bytes": 6996000
+}

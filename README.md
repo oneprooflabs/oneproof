@@ -51,6 +51,10 @@ A stamp covers at most 16,383 tachygrams, so the engine caps blocks at 1,000 pay
 - Block size: 0.76 MB aggregated, 7.0 MB separate (9.2×)
 - Proving and aggregation: 40 min
 
+Those figures use the Tachyon library's own check. The engine's check takes 0.18 s for
+a block of that size, against 13.3 s for separate proofs on every core (74×,
+[raw result](benchmarks/verify-1000.json)).
+
 These are single-run figures. Verification times include signature checks and exclude
 proving, networking and disk. The baseline is Tachyon without aggregation, not
 Zcash's current proof system. [`docs/benchmarks.md`](docs/benchmarks.md) covers the

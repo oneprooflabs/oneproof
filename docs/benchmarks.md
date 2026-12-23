@@ -15,6 +15,24 @@
 Proving and merging the block took 40 minutes. That is a single run, so expect some
 variation.
 
+## The faster check
+
+That run used the Tachyon library's own check, which builds the block's commitments
+one member at a time and works on one thread. The engine now builds them with FFTs
+and checks the bundles on every core. On a second block of 1,000 payments, on the
+same machine ([raw result](../benchmarks/verify-1000.json)):
+
+| | Separate proofs | One proof | |
+| --- | ---: | ---: | ---: |
+| One by one | 109.5 s | 0.18 s | **610× faster** |
+| Separate proofs on all 15 cores | 13.3 s | 0.18 s | **74× faster** |
+
+The second row is the fair comparison. In the first, the one proof uses every core
+and the separate proofs use one.
+
+The library's check takes 1.56 s for this block. The engine's takes 0.96 s when held
+to one thread. A test runs both checks on the same blocks and expects the same answer.
+
 ## The speed limit
 
 Smaller blocks, one run each on the same machine. The raw results are in
@@ -38,8 +56,8 @@ parts, fitted to the blocks of 1, 100 and 1,000 payments, is within 1% of the ot
 blocks except the one of 50, where it is 7% too fast. It peaks at about 68× near 500
 payments. The site's docs page draws it. The peak is a fit, not a measurement.
 
-These runs built the commitments one member at a time. The engine now uses FFTs, so
-that part no longer grows with the square of the block.
+These runs also used the library's check. The engine's own no longer grows with the
+square of the block, so this peak does not apply to it.
 
 A block also has a size limit. One Tachyon stamp covers at most 16,383 tachygrams and
 a payment publishes up to 13, so the engine stops at 1,000 payments.
