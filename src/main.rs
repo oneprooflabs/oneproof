@@ -1,4 +1,4 @@
-//! One Proof: the same private payments, checked one by one and all at once.
+//! oneproof: the same private payments, checked one by one and all at once.
 
 mod checker;
 mod prover;
@@ -17,7 +17,7 @@ use race::{House, Showdown};
 use tachyon::{Block, Chain, Error, MAX_BLOCK_PAYMENTS};
 
 const HELP: &str = "\
-One Proof: the same private payments, checked one by one and all at once.
+oneproof: the same private payments, checked one by one and all at once.
 
 Usage:
   one-proof bench <payments>   Race one block and print the result as JSON

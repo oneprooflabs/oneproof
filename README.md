@@ -1,10 +1,10 @@
-# One Proof
+<img src="web/icon.svg" alt="oneproof logo" width="96">
+
+# oneproof
 
 **1,000 private payments. One proof.**
 
-![The One Proof home page: a white disc with a burning 1 cut out of it](docs/hero.png)
-
-One Proof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
+oneproof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
 proposed Zcash scaling upgrade. People join from a browser, get test credits and
 pay each other privately. The backend proves every payment, merges all the proofs
 in a block into one, and then races the two ways of checking that block:
@@ -25,8 +25,6 @@ in a block into one, and then races the two ways of checking that block:
 | Time to check, separate proofs on all 15 cores | 13.0 s | 1.67 s | **7.8× faster** |
 | Proof data | 6.2 MB | 6.2 KB | **1,000× smaller** |
 | Whole block | 7.0 MB | 0.76 MB | **9.2× smaller** |
-
-![The record run: 106.9 seconds one by one, 1.67 seconds with one proof](docs/race.png)
 
 Proving and merging the block took 40 minutes. That is a single run, so expect
 some variation.
@@ -122,5 +120,5 @@ returns its payments.
 under the SIL Open Font License; see [`web/fonts`](web/fonts). Tachyon and its dependencies keep
 their own licenses.
 
-One Proof is independent. It is not affiliated with Project Tachyon, Zcash or
+oneproof is independent. It is not affiliated with Project Tachyon, Zcash or
 Electric Coin Co.
