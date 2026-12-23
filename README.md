@@ -1,10 +1,10 @@
-<img src="web/images/logo.png" alt="oneproof logo" width="96">
+<img src="web/images/logo.png" alt="Oneproof logo" width="96">
 
-# oneproof
+# Oneproof
 
 **1,000 private payments. One proof.**
 
-oneproof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
+Oneproof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
 proposed Zcash scaling upgrade. People join from a browser, get test credits and
 pay each other privately. The backend proves every payment, merges all the proofs
 in a block into one, and then races the two ways of checking that block:
@@ -81,5 +81,5 @@ under the SIL Open Font License; see [`web/fonts`](web/fonts). The icons are
 [Rune Icons](https://www.runeicons.com/), under Apache 2.0. Tachyon and its dependencies
 keep their own licenses.
 
-oneproof is independent. It is not affiliated with Project Tachyon, Zcash or
+Oneproof is independent. It is not affiliated with Project Tachyon, Zcash or
 Electric Coin Co.

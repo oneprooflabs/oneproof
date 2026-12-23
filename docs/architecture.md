@@ -1,6 +1,6 @@
 # Architecture
 
-oneproof has three parts. The **page** shows the race and holds no secrets but the
+Oneproof has three parts. The **page** shows the race and holds no secrets but the
 player's own token. The **backend** stores everything. The **engine** does the
 cryptography and remembers nothing.
 

@@ -285,7 +285,7 @@ footer a:not(.button):hover { color: var(--text); }
 /* A hair inside the black, so no fire leaks round its edges. */
 .wordmark::before { content: ""; position: absolute; inset: 1px; background: linear-gradient(90deg, #7a2408, var(--flare)); }
 .wordmark canvas { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); opacity: 0; }
-.wordmark span { position: relative; display: block; padding-bottom: 0.24em; text-indent: -0.05em; background: #000; color: #fff; font: italic 20.4cqw/0.87 "Chelsea Market", sans-serif; white-space: nowrap; mix-blend-mode: multiply; }
+.wordmark span { position: relative; display: block; padding-bottom: 0.24em; text-indent: -0.115em; background: #000; color: #fff; font: italic 19.8cqw/0.9 "Chelsea Market", sans-serif; white-space: nowrap; mix-blend-mode: multiply; }
 
 @media (width >= 40rem) { .wrap { padding-inline: 1.5rem; } }
 @media (width < 56rem) {

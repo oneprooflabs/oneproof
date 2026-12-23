@@ -1,4 +1,4 @@
-//! oneproof: the same private payments, checked one by one and all at once.
+//! Oneproof: the same private payments, checked one by one and all at once.
 
 mod bench;
 mod checker;
@@ -12,7 +12,7 @@ use std::path::Path;
 use tachyon::Error;
 
 const HELP: &str = "\
-oneproof: the same private payments, checked one by one and all at once.
+Oneproof: the same private payments, checked one by one and all at once.
 
 Usage:
   oneproof bench <payments>   Race one block and print the result as JSON

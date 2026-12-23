@@ -1,12 +1,12 @@
-<title>Docs: oneproof</title>
-<meta name="description" content="How oneproof proves private payments, merges the proofs into one and checks a whole block at once. The pipeline, the speed limit, the method and what is left out.">
+<title>Docs: Oneproof</title>
+<meta name="description" content="How Oneproof proves private payments, merges the proofs into one and checks a whole block at once. The pipeline, the speed limit, the method and what is left out.">
 <script type="module" src="/docs.js"></script>
 
 <main id="main">
 <div class="wrap docs">
   <header class="opening" id="top">
     <h1>How a thousand proofs <span>become one</span></h1>
-    <p>oneproof takes a block of private payments, merges all of their proofs into one, and measures how much faster the block is to check.</p>
+    <p>Oneproof takes a block of private payments, merges all of their proofs into one, and measures how much faster the block is to check.</p>
   </header>
   <aside>
     <details id="contents" open>
@@ -36,7 +36,7 @@
   <article>
     <section id="overview">
       <h2>Overview</h2>
-      <p>oneproof is a working system, not a simulation. People claim test credits and pay each other. A server proves every payment, builds a block and settles it on a small chain. Then it checks the same block twice, with the separate proofs and with the merged one, and publishes both times.</p>
+      <p>Oneproof is a working system, not a simulation. People claim test credits and pay each other. A server proves every payment, builds a block and settles it on a small chain. Then it checks the same block twice, with the separate proofs and with the merged one, and publishes both times.</p>
       <dl class="facts">
         <div><dt>Payments in the largest block</dt><dd>1,000</dd></div>
         <div><dt>Time to check it</dt><dd>1.67 s</dd></div>
@@ -57,10 +57,10 @@
       <p>Tachyon is a proposed upgrade that would let Zcash handle far more shielded payments. Sean Bowe, a co-author of the Halo proof system, introduced it in 2025. It is still in development, and needs the Zcash community’s approval before it could go live.</p>
       <p>It has two main ideas:</p>
       <ul>
-        <li><b>Proof aggregation.</b> Whoever builds a block merges the proofs of its payments, so each node checks one proof instead of thousands. This is the part oneproof runs.</li>
-        <li><b>Oblivious synchronization.</b> Nodes can forget old nullifiers, and wallets catch up through a service that never learns which notes are theirs. oneproof does not include this part.</li>
+        <li><b>Proof aggregation.</b> Whoever builds a block merges the proofs of its payments, so each node checks one proof instead of thousands. This is the part Oneproof runs.</li>
+        <li><b>Oblivious synchronization.</b> Nodes can forget old nullifiers, and wallets catch up through a service that never learns which notes are theirs. Oneproof does not include this part.</li>
       </ul>
-      <p>oneproof uses the project’s own open-source libraries: zcash_tachyon for the payments, and Ragu for the proofs. We wrote the parallel prover, the block format and its checks, the chain, the benchmark and this site.</p>
+      <p>Oneproof uses the project’s own open-source libraries: zcash_tachyon for the payments, and Ragu for the proofs. We wrote the parallel prover, the block format and its checks, the chain, the benchmark and this site.</p>
     </section>
 
     <section id="block">
@@ -117,7 +117,7 @@
       </figure>
       <p>As a block grows, more payments share the fixed cost, so the gain rises. Then the commitments catch up. By our fit the best size is around <span id="best">500</span> payments, and by 1,000 the gain has eased to 64×.</p>
       <h3>The size limit</h3>
-      <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so oneproof stops a block at 1,000 payments. The record block is as big as a block here can get.</p>
+      <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so Oneproof stops a block at 1,000 payments. The record block is as big as a block here can get.</p>
       <h3>The other cost</h3>
       <p>Merging moves work rather than removing it. The 1,000-payment block took 40 minutes to prove and merge, and 1.67 seconds to check. The slow part happens once, for whoever builds the block. The fast part happens on every node.</p>
     </section>
@@ -145,7 +145,7 @@
           <tr><th scope="row">Money</th><td>Test credits with no value</td><td>Real funds</td></tr>
           <tr><th scope="row">Your keys</th><td>Held by our server, which can see your payments</td><td>Held only by you</td></tr>
           <tr><th scope="row">The chain</th><td>Kept by one server</td><td>Kept by many independent nodes</td></tr>
-          <tr><th scope="row">Security review</th><td>None yet, for oneproof or for Ragu</td><td>Needed before launch</td></tr>
+          <tr><th scope="row">Security review</th><td>None yet, for Oneproof or for Ragu</td><td>Needed before launch</td></tr>
         </tbody>
       </table></div>
       <p>Live blocks hold up to 5 payments, and the server has a daily limit on proving time. When it runs out, live blocks resume the next day. Don’t use any of this code with real money.</p>
@@ -163,7 +163,7 @@
 
     <section id="design">
       <h2>System design</h2>
-      <p>oneproof has three parts, and only one of them does any cryptography.</p>
+      <p>Oneproof has three parts, and only one of them does any cryptography.</p>
       <dl class="parts">
         <div><dt>Site</dt><dd>Plain HTML, CSS and JavaScript. It keeps one secret, the token that opens your wallet, in your browser.</dd></div>
         <div><dt>Backend</dt><dd>Convex and TypeScript. It stores the wallets, payments and chain, and decides when a block closes. Balances and the new chain are saved in one step, so a failed block changes nothing.</dd></div>
@@ -192,7 +192,7 @@
         <li><a href="https://eprint.iacr.org/2025/2031">A Note on Notes</a><span>Sean Bowe and Ian Miers, 2025. The paper on nullifiers and synchronization</span></li>
         <li><a href="https://eprint.iacr.org/2019/1021">Recursive Proof Composition without a Trusted Setup</a><span>Sean Bowe, Jack Grigg and Daira Hopwood, 2019. The Halo paper</span></li>
         <li><a href="/record.json">Raw result of the record block</a><span>1,000 payments, as printed by the benchmark</span></li>
-        <li><a href="https://github.com/tachyon-zcash">Tachyon and Ragu source code</a><span>oneproof pins zcash_tachyon at c4f648d and Ragu at a116e8a</span></li>
+        <li><a href="https://github.com/tachyon-zcash">Tachyon and Ragu source code</a><span>Oneproof pins zcash_tachyon at c4f648d and Ragu at a116e8a</span></li>
       </ul>
     </section>
   </article>
