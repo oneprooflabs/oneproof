@@ -58,6 +58,15 @@ bunx convex run rounds:start # mint the first wallets
 bun run site                 # write the page to dist/
 ```
 
+To work on it, run these in two terminals. The page reloads when you edit `web/`
+and uses the deployment `convex dev` wrote to `.env.local`. Build the engine
+first, because the functions import it.
+
+```sh
+bunx convex dev              # push the functions as you edit them
+bun dev                      # serve the page on http://localhost:3000
+```
+
 To wipe everything and start a new chain, run `bunx convex run rounds:restart`.
 
 Set `data-convex` in [`web/index.html`](web/index.html) to your deployment's URL,

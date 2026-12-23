@@ -1,0 +1,88 @@
+// Serve the page locally and reload it when web/ changes.
+// It talks to the deployment `bunx convex dev` wrote to .env.local, or to the
+// one named in web/index.html if there is none.
+import { existsSync, readFileSync, statSync, watch } from "node:fs";
+import { createServer } from "node:net";
+import { parseEnv } from "node:util";
+import { files } from "./site-files.mjs";
+
+process.chdir(new URL("..", import.meta.url).pathname);
+
+// Read on every load, so it does not matter which command starts first.
+const convexUrl = () => (existsSync(".env.local") ? parseEnv(readFileSync(".env.local", "utf8")).CONVEX_URL : undefined);
+
+const pages = new Set();
+const reloads = (request, server) => {
+  server.timeout(request, 0);
+  let page;
+  const stream = new ReadableStream({
+    start(controller) {
+      page = controller;
+      pages.add(page);
+      page.enqueue(": connected\n\n");
+    },
+    cancel: () => pages.delete(page),
+  });
+  return new Response(stream, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
+};
+
+const index = () => {
+  const url = convexUrl();
+  const html = new HTMLRewriter()
+    .on("body", {
+      element(body) {
+        if (url) body.setAttribute("data-convex", url);
+        body.append(`<script>new EventSource("/__reload").onmessage = () => location.reload()</script>`, { html: true });
+      },
+    })
+    .transform(readFileSync(files["index.html"], "utf8"));
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+};
+
+// Bun can share a port that is already in use, so look for a free one first.
+const isFree = (port) =>
+  new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
+  });
+let port = Number(process.env.PORT ?? 3000);
+while (!(await isFree(port))) {
+  if (process.env.PORT || port === 3010) {
+    console.error(`Port ${port} is in use.`);
+    process.exit(1);
+  }
+  port++;
+}
+
+Bun.serve({
+  port,
+  hostname: "127.0.0.1",
+  fetch(request, server) {
+    const path = new URL(request.url).pathname.slice(1) || "index.html";
+    if (path === "__reload") return reloads(request, server);
+    if (path === "index.html") return index();
+    if (!Object.hasOwn(files, path)) return new Response("Not found", { status: 404 });
+    return new Response(Bun.file(files[path]), { headers: { "cache-control": "no-store" } });
+  },
+});
+
+// Compare times, because macOS also reports files that were only read.
+const version = () =>
+  Object.values(files)
+    .map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs)
+    .join();
+let current = version();
+let pending;
+watch("web", { recursive: true }, () => {
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    const next = version();
+    if (next === current) return;
+    current = next;
+    for (const page of pages) page.enqueue("data: reload\n\n");
+  }, 50);
+});
+
+console.log(`Page:   http://localhost:${port}`);
+console.log(`Convex: ${convexUrl() ?? "the deployment in web/index.html (run `bunx convex dev` to use your own)"}`);
