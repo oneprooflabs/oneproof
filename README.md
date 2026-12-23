@@ -35,8 +35,8 @@ You need Git and [Rust](https://rustup.rs) 1.97 or newer. The first build takes 
 few minutes.
 
 ```sh
-git clone https://github.com/oneprooflabs/one-proof
-cd one-proof
+git clone https://github.com/oneprooflabs/oneproof
+cd oneproof
 cargo run --release -- bench 10
 ```
 
