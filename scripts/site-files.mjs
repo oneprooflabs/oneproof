@@ -1,5 +1,5 @@
 // Every file of the page: the path it is served at, and where it comes from.
-const pages = ["index.html", "app.js", "fire.js", "style.css"];
+const pages = ["index.html", "app.js", "dom.js", "fire.js", "format.js", "server.js", "style.css"];
 const images = ["fire.webp", "icon.svg", "apple-icon.png", "og.png"];
 const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
 

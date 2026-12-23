@@ -1,12 +1,8 @@
+import { $, say } from "/dom.js";
 import { ignite } from "/fire.js";
+import { count, factor, plural, seconds, size, times } from "/format.js";
+import { call, game, server } from "/server.js";
 
-const $ = (id) => document.getElementById(id);
-const count = (n) => n.toLocaleString("en-US");
-const plural = (n, word) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
-const seconds = (ms) => (ms / 1000).toFixed(ms < 100_000 ? 2 : 1);
-const times = (block) => block.separate_ms / block.aggregate_ms;
-const factor = (x) => `${x < 10 ? x.toFixed(1) : count(Math.round(x))}×`;
-const size = (bytes) => (bytes < 1e6 ? `${(bytes / 1e3).toFixed(1)} KB` : `${(bytes / 1e6).toFixed(2)} MB`);
 const duration = (ms) => {
   const s = Math.round(ms / 1000);
   return s < 90 ? `${Math.max(1, s)} seconds` : `${Math.round(s / 60)} minutes`;
@@ -24,27 +20,6 @@ const storage = {
     } catch { /* Private windows keep it for this visit only. */ }
   },
 };
-
-const { ConvexClient, anyApi } = globalThis.convex;
-const { game } = anyApi;
-const server = new ConvexClient(document.body.dataset.convex);
-
-/** Run a mutation. The server's own refusals are written for the player. */
-async function call(mutation, args) {
-  if (!server.connectionState().isWebSocketConnected) {
-    throw new Error("Can’t reach the server. Check your connection and try again.");
-  }
-  try {
-    return await server.mutation(mutation, args);
-  } catch (error) {
-    throw new Error(typeof error.data === "string" ? error.data : "That didn’t work. Try again.");
-  }
-}
-
-function say(element, text, bad = false) {
-  element.textContent = text;
-  element.classList.toggle("bad", bad);
-}
 
 /* ── Fire ── */
 
