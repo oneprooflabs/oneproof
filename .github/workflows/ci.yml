@@ -48,10 +48,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run site
-      - name: Build the engine on Convex's architecture and mint, then race
+      - name: Build the engine on Convex's architecture, mint, race and audit
         run: |
           cargo build --release --locked
           mkdir chain
           job='{"notes_per_wallet":5,"note_credits":20,"payments":[],'
           echo "$job\"wallets\":2,\"house\":0}" | target/release/oneproof round chain | grep '"settled"'
           echo "$job\"wallets\":0,\"house\":2}" | target/release/oneproof round chain | grep '"done"'
+          target/release/oneproof audit chain
+      - name: Verify a block that was proved on another machine
+        run: target/release/oneproof verify engine/testdata/two-payments.block
