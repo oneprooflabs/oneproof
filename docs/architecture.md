@@ -93,10 +93,10 @@ round failed, and standard error says why.
 
 ## Page
 
-The site is plain files with no bundler. [`site-files.mjs`](../scripts/site-files.mjs)
+The site is plain files with no bundler. [`site-files.ts`](../scripts/site-files.ts)
 lists each one and the address it is served at, and puts each page inside the shared
 layout. The local server and the site build both use it.
-[`icon-sprite.mjs`](../scripts/icon-sprite.mjs) picks the icons the site uses out of the
+[`icon-sprite.ts`](../scripts/icon-sprite.ts) picks the icons the site uses out of the
 Rune Icons package and serves them as one file, `/icons.svg`.
 
 | File in [`web`](../web) | What is in it |

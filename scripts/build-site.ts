@@ -1,6 +1,6 @@
 // Collect the site into dist/. It is plain files, so there is nothing to bundle.
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { files, made, pages, render } from "./site-files.mjs";
+import { files, made, pages, render } from "./site-files.ts";
 
 process.chdir(new URL("..", import.meta.url).pathname);
 rmSync("dist", { recursive: true, force: true });

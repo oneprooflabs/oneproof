@@ -22,9 +22,11 @@ const ICONS = {
 };
 
 /** Pages draw one with `<svg class="icon"><use href="/icons.svg#copy"/></svg>`. */
-export function sprite() {
+export function sprite(): string {
   const symbols = Object.entries(ICONS).map(([name, id]) => {
-    const { viewBox, markup } = getIconById(id).variants.normal;
+    const icon = getIconById(id)?.variants.normal;
+    if (!icon) throw new Error(`Rune Icons has no icon called ${id}`);
+    const { viewBox, markup } = icon;
     return `<symbol id="${name}" viewBox="${viewBox}">${markup}</symbol>`;
   });
   return `<!-- Rune Icons, Apache-2.0: https://github.com/Runeicons/runeicons -->

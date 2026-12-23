@@ -4,29 +4,31 @@
 import { existsSync, readFileSync, statSync, watch } from "node:fs";
 import { createServer } from "node:net";
 import { parseEnv } from "node:util";
-import { files, layout, made, pages, render } from "./site-files.mjs";
+import { files, layout, made, pages, render } from "./site-files.ts";
 
 process.chdir(new URL("..", import.meta.url).pathname);
 
 // Read on every load, so it does not matter which command starts first.
 const convexUrl = () => (existsSync(".env.local") ? parseEnv(readFileSync(".env.local", "utf8")).CONVEX_URL : undefined);
 
-const open = new Set();
-const reloads = (request, server) => {
+const open = new Set<ReadableStreamDefaultController<string>>();
+const reloads = (request: Request, server: Bun.Server<undefined>) => {
   server.timeout(request, 0);
-  let page;
-  const stream = new ReadableStream({
-    start(controller) {
+  let page: ReadableStreamDefaultController<string>;
+  const stream = new ReadableStream<string>({
+    start(controller: ReadableStreamDefaultController<string>) {
       page = controller;
       open.add(page);
       page.enqueue(": connected\n\n");
     },
-    cancel: () => open.delete(page),
+    cancel() {
+      open.delete(page);
+    },
   });
   return new Response(stream, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
 };
 
-const show = (path) => {
+const show = (path: string) => {
   const url = convexUrl();
   const html = new HTMLRewriter()
     .on("body", {
@@ -40,8 +42,8 @@ const show = (path) => {
 };
 
 // Bun can share a port that is already in use, so look for a free one first.
-const isFree = (port) =>
-  new Promise((resolve) => {
+const isFree = (port: number) =>
+  new Promise<boolean>((resolve) => {
     const probe = createServer();
     probe.once("error", () => resolve(false));
     probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
@@ -75,7 +77,7 @@ const version = () =>
     .map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs)
     .join();
 let current = version();
-let pending;
+let pending: ReturnType<typeof setTimeout> | undefined;
 watch("web", { recursive: true }, () => {
   clearTimeout(pending);
   pending = setTimeout(() => {

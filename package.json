@@ -5,10 +5,10 @@
   "license": "MIT",
   "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "bun scripts/dev.mjs",
+    "dev": "bun scripts/dev.ts",
     "engine": "sh scripts/build-engine.sh",
-    "site": "bun scripts/build-site.mjs",
-    "check": "tsc --noEmit -p convex",
+    "site": "bun scripts/build-site.ts",
+    "check": "tsc --noEmit -p convex && tsc --noEmit -p scripts",
     "push": "convex dev --once"
   },
   "dependencies": {
@@ -16,6 +16,7 @@
     "runeicons": "0.1.0"
   },
   "devDependencies": {
+    "@types/bun": "1.4.5",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2"
   }
