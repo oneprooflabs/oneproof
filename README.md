@@ -1,4 +1,4 @@
-<img src="web/icon.svg" alt="oneproof logo" width="96">
+<img src="web/images/icon.svg" alt="oneproof logo" width="96">
 
 # oneproof
 
@@ -17,7 +17,7 @@ in a block into one, and then races the two ways of checking that block:
 ## The record run
 
 1,000 payments in one block, on an Apple M5 Pro with 15 cores
-([raw result](results/challenge-1000.json)):
+([raw result](benchmarks/challenge-1000.json)):
 
 | | One by one | One proof | |
 | --- | ---: | ---: | ---: |
