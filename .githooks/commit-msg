@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuse a commit message that breaks the format in CONTRIBUTING.md.
+set -eu
+sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments | awk '
+  function bad(why) { print "  - " why; failed = 1 }
+  NR == 1 && /^Merge / { exit }
+  NR == 1 {
+    if ($0 !~ /^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\((engine|convex|web)\))?!?: [^ ]/)
+      bad("start with \"type: summary\" or \"type(scope): summary\"")
+    else if ($0 ~ /^[^:]*: [A-Z]/) bad("start the summary with a lowercase verb")
+    if (length($0) > 72) bad("keep the first line to 72 characters; it has " length($0))
+    if ($0 ~ /\.$/) bad("end the first line without a period")
+  }
+  NR == 2 && $0 != "" { bad("leave the second line blank") }
+  NR > 2 && length($0) > 80 && $0 !~ /https?:/ && $0 !~ /^[A-Za-z-]+-[Bb]y: / {
+    bad("wrap the body at 80 characters: line " NR)
+  }
+  END { if (failed) { print "See \"Commit messages\" in CONTRIBUTING.md."; exit 1 } }
+' >&2

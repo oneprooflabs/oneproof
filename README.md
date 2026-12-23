@@ -70,6 +70,10 @@ one proof all check out, and no note is spent twice.
 - **Not money.** Test credits come from a faucet and have no value.
 - **Not audited.** Tachyon is still in development, and so is this.
 
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) to set up a clone, and
+
 ## License
 
 [MIT](LICENSE). Google Sans and Chelsea Market are used
