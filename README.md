@@ -48,19 +48,19 @@ This proves 10 payments, races them and prints the result as JSON. Any size up t
 ## Host the live site
 
 The backend is a [Convex](https://convex.dev) project and the page is static.
-Besides Rust, you need Node.js 22 or newer and
+Besides Rust, you need [Bun](https://bun.sh) 1.4 or newer and
 [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild), which builds the
 engine for Convex's Linux machines.
 
 ```sh
-npm install
-npm run engine              # build the engine into convex/engine_binary.js
-npm run push                # deploy the functions
-npx convex run rounds:start # mint the first wallets
-npm run site                # write the page to dist/
+bun install
+bun run engine               # build the engine into convex/engine_binary.js
+bun run push                 # deploy the functions
+bunx convex run rounds:start # mint the first wallets
+bun run site                 # write the page to dist/
 ```
 
-To wipe everything and start a new chain, run `npx convex run rounds:restart`.
+To wipe everything and start a new chain, run `bunx convex run rounds:restart`.
 
 Set `data-convex` in [`web/index.html`](web/index.html) to your deployment's URL,
 then host `dist/` anywhere. `vercel.json` does that on Vercel.

@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "engine": "sh scripts/build-engine.sh",
-    "site": "node scripts/build-site.mjs",
+    "site": "bun scripts/build-site.mjs",
     "check": "tsc --noEmit -p convex",
     "push": "convex dev --once"
   },

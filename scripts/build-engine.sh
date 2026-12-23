@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 target=aarch64-unknown-linux-gnu
 rustup target add "$target"
 cargo zigbuild --release --locked --target "$target.2.34"
-node scripts/wrap-engine.mjs "target/$target/release/one-proof" convex/engine_binary.js
+bun scripts/wrap-engine.mjs "target/$target/release/one-proof" convex/engine_binary.js
