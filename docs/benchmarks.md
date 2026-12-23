@@ -15,6 +15,38 @@
 Proving and merging the block took 40 minutes. That is a single run, so expect some
 variation.
 
+## The speed limit
+
+Smaller blocks, one run each on the same machine. The raw results are in
+[`benchmarks/block-sizes.json`](../benchmarks/block-sizes.json).
+
+| Payments | One by one | One proof | Gain |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.10 s | 0.10 s | 1.0× |
+| 2 | 0.21 s | 0.11 s | 2.0× |
+| 5 | 0.53 s | 0.11 s | 4.8× |
+| 10 | 1.06 s | 0.12 s | 9.1× |
+| 20 | 2.10 s | 0.13 s | 17× |
+| 50 | 5.43 s | 0.17 s | 31× |
+| 100 | 10.79 s | 0.22 s | 48× |
+| 1,000 | 106.9 s | 1.67 s | 64× |
+
+Checking a block with one proof has three costs: the proof itself (about 0.1 s), a
+little over a millisecond a payment, mostly signatures, and rebuilding the block's
+commitments, which grows with the square of the block. A curve with those three
+parts, fitted to the blocks of 1, 100 and 1,000 payments, is within 1% of the other
+blocks except the one of 50, where it is 7% too fast. It peaks at about 68× near 500
+payments. The peak is a fit, not a measurement.
+
+A block also has a size limit. One Tachyon stamp covers at most 16,383 tachygrams and
+a payment publishes up to 13, so the engine stops at 1,000 payments.
+
+To repeat the runs:
+
+```sh
+for n in 1 2 5 10 20 50 100; do cargo run --release -- bench $n; done | jq -s . > benchmarks/block-sizes.json
+```
+
 ## Run it yourself
 
 ```sh

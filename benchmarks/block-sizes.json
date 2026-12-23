@@ -1,0 +1,86 @@
+[
+  {
+    "payments": 1,
+    "aggregate_ms": 104.55470799999999,
+    "separate_ms": 104.229375,
+    "separate_parallel_ms": 146.82049999999998,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 6208,
+    "aggregate_total_bytes": 6996,
+    "separate_total_bytes": 6996,
+    "proving_ms": 7308.463917
+  },
+  {
+    "payments": 2,
+    "aggregate_ms": 106.304958,
+    "separate_ms": 209.62308399999998,
+    "separate_parallel_ms": 149.03904200000002,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 12416,
+    "aggregate_total_bytes": 7751,
+    "separate_total_bytes": 13992,
+    "proving_ms": 8445.860666999999
+  },
+  {
+    "payments": 5,
+    "aggregate_ms": 109.89483299999999,
+    "separate_ms": 530.196793,
+    "separate_parallel_ms": 175.63104199999998,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 31040,
+    "aggregate_total_bytes": 10016,
+    "separate_total_bytes": 34980,
+    "proving_ms": 10568.115167
+  },
+  {
+    "payments": 10,
+    "aggregate_ms": 115.73916700000001,
+    "separate_ms": 1055.3513320000002,
+    "separate_parallel_ms": 188.053834,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 62080,
+    "aggregate_total_bytes": 13791,
+    "separate_total_bytes": 69960,
+    "proving_ms": 20332.018833
+  },
+  {
+    "payments": 20,
+    "aggregate_ms": 125.57541599999999,
+    "separate_ms": 2100.695374,
+    "separate_parallel_ms": 363.941958,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 124160,
+    "aggregate_total_bytes": 21341,
+    "separate_total_bytes": 139920,
+    "proving_ms": 39031.080666999995
+  },
+  {
+    "payments": 50,
+    "aggregate_ms": 174.689209,
+    "separate_ms": 5429.064249,
+    "separate_parallel_ms": 830.6248750000001,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 310400,
+    "aggregate_total_bytes": 43991,
+    "separate_total_bytes": 349800,
+    "proving_ms": 103050.052958
+  },
+  {
+    "payments": 100,
+    "aggregate_ms": 222.893333,
+    "separate_ms": 10785.754504,
+    "separate_parallel_ms": 1407.151042,
+    "cores": 15,
+    "aggregate_proof_bytes": 6208,
+    "separate_proof_bytes": 620800,
+    "aggregate_total_bytes": 81741,
+    "separate_total_bytes": 699600,
+    "proving_ms": 214396.700125
+  }
+]
