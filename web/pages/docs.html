@@ -1,0 +1,179 @@
+<title>Docs: oneproof</title>
+<meta name="description" content="How oneproof proves private payments, merges the proofs into one and checks a whole block at once. The pipeline, the speed limit, the method and what is left out.">
+<script type="module" src="/docs.js"></script>
+
+<main id="main">
+<div class="wrap docs">
+  <header class="opening" id="top">
+    <h1>How a thousand proofs <span>become one</span></h1>
+    <p>oneproof takes a block of private payments, merges all of their proofs into one, and measures how much faster the block is to check.</p>
+  </header>
+  <aside>
+    <details id="contents" open>
+      <summary>Contents<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down"/></svg></summary>
+      <nav aria-label="Contents">
+        <p>Start here</p>
+        <a href="#overview">Overview</a>
+        <a href="#private-payments">Private payments</a>
+        <a href="#tachyon">Tachyon</a>
+        <p>How it works</p>
+        <a href="#block">Life of a block</a>
+        <a href="#merging">Merging proofs</a>
+        <a href="#checking">Checking a block</a>
+        <p>Performance</p>
+        <a href="#speed-limit">The speed limit</a>
+        <a href="#method">How we measure</a>
+        <p>Using it</p>
+        <a href="#limits">What is real</a>
+        <a href="#run">Run it yourself</a>
+        <a href="#design">System design</a>
+        <a href="#terms">Terms</a>
+        <a href="#sources">Sources</a>
+      </nav>
+    </details>
+  </aside>
+
+  <article>
+    <section id="overview">
+      <h2>Overview</h2>
+      <p>oneproof is a working system, not a simulation. People claim test credits and pay each other. A server proves every payment, builds a block and settles it on a small chain. Then it checks the same block twice, with the separate proofs and with the merged one, and publishes both times.</p>
+      <dl class="facts">
+        <div><dt>Payments in the largest block</dt><dd>1,000</dd></div>
+        <div><dt>Time to check it</dt><dd>1.67 s</dd></div>
+        <div><dt>Size of its proof</dt><dd>6,208 bytes</dd></div>
+      </dl>
+    </section>
+
+    <section id="private-payments">
+      <h2>Private payments</h2>
+      <p>On most blockchains anyone can read who paid whom, and how much. That openness is also how the network checks a payment: it looks at the balance and does the sum.</p>
+      <p>A shielded payment, the kind Zcash introduced, hides all of it. The network can’t do the sum, so the payment carries a zero-knowledge proof instead. The proof shows that the money exists, that it hasn’t been created from nothing, and that the sender may spend it. It reveals nothing else.</p>
+      <p>Money is held in <b>notes</b>, which work like sealed envelopes of cash. Paying someone uses up old notes and creates new ones. Each spent note leaves behind a <b>nullifier</b>, a one-time code that can’t be traced to its note. If the same code turns up twice, someone is trying to spend the same money again, and the chain refuses.</p>
+      <p>The cost is the checking. Every node has to verify the proof in every payment, so each extra payment in a block is more work for the whole network.</p>
+    </section>
+
+    <section id="tachyon">
+      <h2>Tachyon</h2>
+      <p>Tachyon is a proposed upgrade that would let Zcash handle far more shielded payments. Sean Bowe, a co-author of the Halo proof system, introduced it in 2025. It is still in development, and needs the Zcash community’s approval before it could go live.</p>
+      <p>It has two main ideas:</p>
+      <ul>
+        <li><b>Proof aggregation.</b> Whoever builds a block merges the proofs of its payments, so each node checks one proof instead of thousands. This is the part oneproof runs.</li>
+        <li><b>Oblivious synchronization.</b> Nodes can forget old nullifiers, and wallets catch up through a service that never learns which notes are theirs. oneproof does not include this part.</li>
+      </ul>
+      <p>oneproof uses the project’s own open-source libraries: zcash_tachyon for the payments, and Ragu for the proofs. We wrote the parallel prover, the block format and its checks, the chain, the benchmark and this site.</p>
+    </section>
+
+    <section id="block">
+      <h2>Life of a block</h2>
+      <ol class="stages">
+        <li><h3>Prove</h3><p>A payment spends up to four notes and creates two: one for the recipient and one for the sender’s change. It gets a proof of its own.</p></li>
+        <li><h3>Merge</h3><p>Two proofs go in and one comes out, covering both. This repeats until one proof covers the block.</p></li>
+        <li><h3>Seal</h3><p>The last proof is compressed to 6,208 bytes. The payments drop their own proofs and keep their signatures.</p></li>
+        <li><h3>Check</h3><p>A node checks every signature and the one proof. If they pass and no note is spent twice, the block settles.</p></li>
+      </ol>
+      <p>If any step fails, nothing settles and the credits go back to their senders.</p>
+    </section>
+
+    <section id="merging">
+      <h2>Merging proofs</h2>
+      <p>Merging works because the proofs are <b>recursive</b>: a proof can state that two other proofs were valid. Someone who trusts the new proof doesn’t need to see the two inside it.</p>
+      <p>Merges in the same round don’t depend on each other, so they can run at the same time on different processors. A merged proof is also no bigger than the ones that went in, which is why the final proof is the same size for 2 payments and for 1,000.</p>
+    </section>
+
+    <section id="checking">
+      <h2>Checking a block</h2>
+      <p>The merged proof replaces the separate proofs, and only the proofs. For each payment, a node still has to:</p>
+      <ul>
+        <li>check the signatures that authorize it,</li>
+        <li>rebuild the commitment that ties it to the merged proof, and</li>
+        <li>make sure its nullifiers have never been used.</li>
+      </ul>
+      <p>So a payment in a sealed block still takes up about 755 bytes, compared with 6,996 when it carries its own proof.</p>
+    </section>
+
+    <section id="speed-limit">
+      <h2>The speed limit</h2>
+      <p>Merging a thousand proofs doesn’t make a block a thousand times faster to check. The gain climbs quickly, then tops out at about <b class="peak">68×</b>.</p>
+      <p>As a block grows, more payments share the fixed cost, so the gain rises. Then the commitments catch up. By our fit the best size is around <span>500</span> payments, and by 1,000 the gain has eased to 64×.</p>
+      <h3>The size limit</h3>
+      <p>One Tachyon proof can cover 16,383 published values. A payment publishes up to 13 of them, so oneproof stops a block at 1,000 payments. The record block is as big as a block here can get.</p>
+      <h3>The other cost</h3>
+      <p>Merging moves work rather than removing it. The 1,000-payment block took 40 minutes to prove and merge, and 1.67 seconds to check. The slow part happens once, for whoever builds the block. The fast part happens on every node.</p>
+    </section>
+
+    <section id="method">
+      <h2>How we measure</h2>
+      <ul>
+        <li>Both sides check the same payments, with the same library, on the same machine.</li>
+        <li>Both times include signature checks. Neither includes proving, merging, networking or disk access.</li>
+        <li>“Separate” means one proof after another. Spread over all 15 cores of our test machine, the separate proofs took 13.05 seconds, so the merged proof was 7.8× faster than that.</li>
+        <li>The comparison is Tachyon with and without merging. It says nothing about the speed of Zcash today, which uses a different proof system.</li>
+        <li>Each result is a single run, so expect small differences if you repeat it.</li>
+      </ul>
+      <p>The 1,000 payments in the record block were test payments between two wallets, generated by the benchmark. Live blocks are timed on the server that proves them, which is slower.</p>
+    </section>
+
+    <section id="limits">
+      <h2>What is real</h2>
+      <p>The cryptography is real. The network around it is a demo.</p>
+      <div class="table"><table class="reality">
+        <thead><tr><th scope="col"><span class="hidden">Part</span></th><th scope="col">Here</th><th scope="col">On a real network</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Proofs</th><td>Real Tachyon proofs for every payment</td><td>The same</td></tr>
+          <tr><th scope="row">Double spends</th><td>Rejected by the chain</td><td>The same</td></tr>
+          <tr><th scope="row">Money</th><td>Test credits with no value</td><td>Real funds</td></tr>
+          <tr><th scope="row">Your keys</th><td>Held by our server, which can see your payments</td><td>Held only by you</td></tr>
+          <tr><th scope="row">The chain</th><td>Kept by one server</td><td>Kept by many independent nodes</td></tr>
+          <tr><th scope="row">Security review</th><td>None yet, for oneproof or for Ragu</td><td>Needed before launch</td></tr>
+        </tbody>
+      </table></div>
+      <p>Live blocks hold up to 5 payments, and the server has a daily limit on proving time. When it runs out, live blocks resume the next day. Don’t use any of this code with real money.</p>
+    </section>
+
+    <section id="run">
+      <h2>Run it yourself</h2>
+      <p>You need Git and Rust 1.97 or newer. The first build takes a few minutes.</p>
+      <div class="commands"><div class="command"><code>git clone https://github.com/oneprooflabs/oneproof</code></div><div class="command"><code>cd oneproof</code></div><div class="command"><code>cargo run --release -- bench 10</code></div></div>
+      <p>This proves ten payments, checks them both ways and prints the result as JSON. Any size from 1 to 1,000 works. Progress is printed separately, so you can save the result alone:</p>
+      <div class="commands"><div class="command"><code>cargo run --release -- bench 100 &gt; result.json</code></div></div>
+      <p>By default it proves on every core. If you run short of memory, use fewer:</p>
+      <div class="commands"><div class="command"><code>ONEPROOF_WORKERS=4 cargo run --release -- bench 100</code></div></div>
+    </section>
+
+    <section id="design">
+      <h2>System design</h2>
+      <p>oneproof has three parts, and only one of them does any cryptography.</p>
+      <dl class="parts">
+        <div><dt>Site</dt><dd>Plain HTML, CSS and JavaScript. It keeps one secret, the token that opens your wallet, in your browser.</dd></div>
+        <div><dt>Backend</dt><dd>Convex and TypeScript. It stores the wallets, payments and chain, and decides when a block closes. Balances and the new chain are saved in one step, so a failed block changes nothing.</dd></div>
+        <div><dt>Engine</dt><dd>A Rust program that proves, merges, seals and checks one block, then exits. It remembers nothing between blocks.</dd></div>
+      </dl>
+      <p>A payment holds a new block open for eight seconds, so others can join it. When the block closes, the backend hands its payments to the engine, and the engine reports back after each proof. That is the progress you see on the site.</p>
+    </section>
+
+    <section id="terms">
+      <h2>Terms</h2>
+      <dl class="parts">
+        <div><dt>Note</dt><dd>A sealed amount of money that belongs to one wallet.</dd></div>
+        <div><dt>Commitment</dt><dd>A fingerprint of hidden data. It fixes the data in place without showing it.</dd></div>
+        <div><dt>Nullifier</dt><dd>The one-time code published when a note is spent, so it can’t be spent again.</dd></div>
+        <div><dt>Zero-knowledge proof</dt><dd>Evidence that a statement is true which reveals nothing beyond that.</dd></div>
+        <div><dt>Recursive proof</dt><dd>A proof that other proofs are valid. Also called proof-carrying data.</dd></div>
+        <div><dt>Aggregation</dt><dd>Merging many proofs into one. On this site we just say merging.</dd></div>
+      </dl>
+    </section>
+
+    <section id="sources">
+      <h2>Sources</h2>
+      <ul class="sources">
+        <li><a href="https://tachyon.z.cash/">Project Tachyon</a><span>The project’s site, roadmap and specification</span></li>
+        <li><a href="https://seanbowe.com/blog/tachyon-scaling-zcash-oblivious-synchronization/">Tachyon: Scaling Zcash with Oblivious Synchronization</a><span>Sean Bowe, 2025. The original proposal</span></li>
+        <li><a href="https://eprint.iacr.org/2025/2031">A Note on Notes</a><span>Sean Bowe and Ian Miers, 2025. The paper on nullifiers and synchronization</span></li>
+        <li><a href="https://eprint.iacr.org/2019/1021">Recursive Proof Composition without a Trusted Setup</a><span>Sean Bowe, Jack Grigg and Daira Hopwood, 2019. The Halo paper</span></li>
+        <li><a href="/record.json">Raw result of the record block</a><span>1,000 payments, as printed by the benchmark</span></li>
+        <li><a href="https://github.com/tachyon-zcash">Tachyon and Ragu source code</a><span>oneproof pins zcash_tachyon at c4f648d and Ragu at a116e8a</span></li>
+      </ul>
+    </section>
+  </article>
+</div>
+</main>

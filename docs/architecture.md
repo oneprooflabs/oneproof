@@ -102,8 +102,8 @@ Rune Icons package and serves them as one file, `/icons.svg`.
 | File in [`web`](../web) | What is in it |
 | --- | --- |
 | [`layout.html`](../web/layout.html) | The header, the footer and the deployment's URL |
-| [`pages/`](../web/pages) | One file per address: `/` and `/transfer` |
-| `home.js`, `transfer.js` | What each page does |
+| [`pages/`](../web/pages) | One file per address: `/`, `/transfer` and `/docs` |
+| `home.js`, `transfer.js`, `docs.js` | What each page does |
 | [`benchmark.js`](../web/benchmark.js) | The benchmark on the home page: the recorded run, its replay or a live block |
 | [`squares.js`](../web/squares.js) | The field of squares, one for each proof or payment |
 | [`scramble.js`](../web/scramble.js) | The scramble between your view of a transfer and the chain's |

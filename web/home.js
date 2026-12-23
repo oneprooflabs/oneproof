@@ -2,7 +2,7 @@
 import { ignite } from "/fire.js";
 
 // The site was once a single page, and shared links still point at its sections.
-const MOVED = { "#pay": "/transfer" };
+const MOVED = { "#pay": "/transfer", "#real": "/docs#limits" };
 if (Object.hasOwn(MOVED, location.hash)) {
   const page = new URL(MOVED[location.hash], location.origin);
   page.search = location.search;
