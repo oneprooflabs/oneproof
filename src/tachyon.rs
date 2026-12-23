@@ -2,17 +2,19 @@
 //! the in-memory chain that validates and settles them.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::io::Read as _;
 use std::sync::Arc;
 
-use ragu::{Pcd, WalletRank, pasta::Pasta, udon::field::Field as _};
+use ragu::{Pcd, Proof, WalletRank, pasta::Pasta, udon::field::Field as _};
 use rand::{SeedableRng, rngs::StdRng, rngs::SysRng};
 use zcash_tachyon::{
-    Anchor, Bundle, EpochIndex, Note, Tachygram, TachygramSetPoly, action,
+    Anchor, Bundle, EpochIndex, Tachygram, TachygramSetPoly, action,
     bundle::Plan,
     entropy::ActionEntropy,
     fee,
     keys::{ProofAuthorizingKey, private::SpendingKey},
     note, nullifier,
+    pasta::Fp,
     stamp::{
         self, Stamp,
         proof::{delegation, pool, spendable},
@@ -20,14 +22,12 @@ use zcash_tachyon::{
     value, witness,
 };
 
-pub use zcash_tachyon::stamp::proof::App;
+pub use zcash_tachyon::{Note, stamp::proof::App};
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Proved = Bundle<Stamp<stamp::Uncompressed>>;
 pub type Published = Bundle<Stamp<stamp::Compressed>>;
 pub type Stripped = Bundle<()>;
 
-/// The whole demo chain lives in Tachyon's first epoch, which is 4,096 blocks.
-pub const MAX_STAMPS: usize = 4_000;
 /// Most payments one block may hold. With at most four inputs and two outputs
 /// a payment publishes 13 tachygrams, so this stays under the 16,383 that one
 /// Tachyon stamp can cover.
@@ -50,20 +50,47 @@ fn proof_error(error: impl std::fmt::Debug) -> Error {
     format!("proof failed: {error:?}").into()
 }
 
+fn field(bytes: [u8; 32]) -> Result<Fp, Error> {
+    Fp::from_bytes(bytes).ok_or_else(|| "not a canonical field element".into())
+}
+
 /// A wallet's keys. The demo server holds these for every player.
 #[derive(Clone)]
 pub struct Keys {
+    bytes: [u8; 32],
     sk: SpendingKey,
     pak: ProofAuthorizingKey,
 }
 
 impl Keys {
     pub fn random(rng: &mut StdRng) -> Self {
-        let sk = SpendingKey::random(rng);
+        let mut bytes = [0; 32];
+        rand::Rng::fill_bytes(rng, &mut bytes);
+        Self::from_bytes(bytes)
+    }
+
+    /// Any 32 bytes are a spending key.
+    pub fn from_bytes(bytes: [u8; 32]) -> Self {
+        let sk = SpendingKey::from(bytes);
         Self {
+            bytes,
             sk,
             pak: sk.derive_proof_private(),
         }
+    }
+
+    pub fn to_bytes(&self) -> [u8; 32] {
+        self.bytes
+    }
+
+    /// Rebuild one of this wallet's notes from what [`secrets`] returned.
+    pub fn restore(&self, amount: u64, [psi, rcm]: [[u8; 32]; 2]) -> Result<Note, Error> {
+        Ok(Note {
+            pk: self.sk.derive_payment_key(),
+            value: value::Positive::try_from(amount).map_err(|e| format!("{e:?}"))?,
+            psi: field(psi)?.into(),
+            rcm: field(rcm)?.into(),
+        })
     }
 
     pub fn note(&self, rng: &mut StdRng, amount: u64) -> Note {
@@ -76,17 +103,16 @@ impl Keys {
     }
 }
 
+/// The two random values that, with the owner's key and the amount, are a note.
+pub fn secrets(note: &Note) -> [[u8; 32]; 2] {
+    [Fp::from(note.psi).to_bytes(), Fp::from(note.rcm).to_bytes()]
+}
+
 /// A note and the index of the chain stamp that created it.
 #[derive(Clone, Copy)]
 pub struct OwnedNote {
     pub note: Note,
     pub stamp: usize,
-}
-
-impl OwnedNote {
-    pub fn amount(&self) -> u64 {
-        self.note.value.into()
-    }
 }
 
 struct StampEntry {
@@ -100,7 +126,9 @@ struct StampEntry {
 pub struct Snapshot {
     tip: Anchor,
     stamps: Vec<Arc<StampEntry>>,
+    /// Proves that the first `spanned` stamps follow each other.
     span: Option<Pcd<Pasta, WalletRank, pool::AnchorSpan>>,
+    spanned: usize,
 }
 
 /// A payment waiting to be proved.
@@ -196,7 +224,10 @@ pub fn prove_payment(
         let spans = if entry.after == chain.tip {
             vec![]
         } else {
-            vec![chain.span.clone().expect("a chain with notes has a span")]
+            if chain.spanned != chain.stamps.len() {
+                return Err("the chain is not linked up to its tip".into());
+            }
+            chain.span.iter().cloned().collect()
         };
         spends.push(action::Plan::spend(
             input.note,
@@ -389,7 +420,7 @@ pub struct Chain {
 }
 
 fn key(tachygram: Tachygram) -> [u8; 32] {
-    zcash_tachyon::pasta::Fp::from(tachygram).to_bytes()
+    Fp::from(tachygram).to_bytes()
 }
 
 impl Chain {
@@ -399,6 +430,7 @@ impl Chain {
                 tip: Anchor::default(),
                 stamps: Vec::new(),
                 span: None,
+                spanned: 0,
             },
             seen: HashSet::new(),
         }
@@ -408,34 +440,116 @@ impl Chain {
         self.now.clone()
     }
 
-    pub fn is_full(&self) -> bool {
-        // A round adds at most two stamps.
-        self.now.stamps.len() + 2 > MAX_STAMPS
+    /// Stamps on the chain. A round adds at most two.
+    pub fn len(&self) -> usize {
+        self.now.stamps.len()
+    }
+
+    /// Whether spending notes from `stamp` needs a [`link`](Self::link) first.
+    pub fn needs_link(&self, stamp: usize) -> bool {
+        stamp + 1 != self.now.stamps.len()
+    }
+
+    /// Every stamp and what it published, without the proof that links them.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for stamp in &self.now.stamps {
+            bytes.extend(Fp::from(stamp.after).to_bytes());
+            bytes.extend((stamp.tachygrams.len() as u32).to_le_bytes());
+            bytes.extend(stamp.tachygrams.iter().flat_map(|&tg| key(tg)));
+        }
+        bytes
+    }
+
+    pub fn from_bytes(mut bytes: &[u8]) -> Result<Self, Error> {
+        let mut chain = Self::new();
+        let mut word = [0; 32];
+        while !bytes.is_empty() {
+            bytes.read_exact(&mut word)?;
+            let after = Anchor(field(word)?);
+            let mut count = [0; 4];
+            bytes.read_exact(&mut count)?;
+            let mut tachygrams = Vec::new();
+            for _ in 0..u32::from_le_bytes(count) {
+                bytes.read_exact(&mut word)?;
+                chain.seen.insert(word);
+                tachygrams.push(Tachygram::from(field(word)?));
+            }
+            let prev = std::mem::replace(&mut chain.now.tip, after);
+            chain.now.stamps.push(Arc::new(StampEntry {
+                prev,
+                after,
+                tachygrams,
+            }));
+        }
+        Ok(chain)
+    }
+
+    /// The proof [`link`](Self::link) builds. It is large, so it is kept apart.
+    pub fn span_to_bytes(&self) -> Result<Vec<u8>, Error> {
+        let span = self.now.span.as_ref().ok_or("the chain has no link yet")?;
+        let mut bytes = (self.now.spanned as u32).to_le_bytes().to_vec();
+        bytes.extend(span.proof().to_bytes().map_err(proof_error)?);
+        Ok(bytes)
+    }
+
+    pub fn restore_span(&mut self, bytes: &[u8]) -> Result<(), Error> {
+        let (count, proof) = bytes.split_first_chunk().ok_or("the link is cut short")?;
+        let spanned = u32::from_le_bytes(*count) as usize;
+        let last = spanned.checked_sub(1).and_then(|i| self.now.stamps.get(i));
+        let end = last.ok_or("the link does not belong to this chain")?.after;
+        let proof = Proof::<Pasta, WalletRank>::from_bytes(proof).map_err(proof_error)?;
+        self.now.span = Some(proof.carry::<pool::AnchorSpan>((Anchor::default(), end)));
+        self.now.spanned = spanned;
+        Ok(())
+    }
+
+    /// Extend the proof that links every past anchor to the tip. Spending any
+    /// note that is not from the newest stamp needs it.
+    pub fn link(&mut self, rng: &mut StdRng, app: &App<'_>) -> Result<(), Error> {
+        for index in self.now.spanned..self.now.stamps.len() {
+            let stamp = &self.now.stamps[index];
+            let (seed, ()) = app
+                .seed(
+                    rng,
+                    pool::AnchorSpanSeed,
+                    witness::anchor_span_seed(((), ()), stamp.prev, epoch(), &stamp.tachygrams),
+                )
+                .map_err(proof_error)?;
+            let span = match self.now.span.take() {
+                None => seed,
+                Some(span) => {
+                    let earlier: Vec<_> =
+                        self.now.stamps[..index].iter().map(|s| s.after).collect();
+                    let witness = witness::anchor_span_fuse(
+                        (*span.data(), *seed.data()),
+                        &earlier,
+                        &[stamp.after],
+                    );
+                    app.fuse(rng, pool::AnchorSpanFuse, witness, span, seed)
+                        .map_err(proof_error)?
+                        .0
+                }
+            };
+            self.now.span = Some(span);
+            self.now.spanned = index + 1;
+        }
+        Ok(())
     }
 
     /// Create test credits. This is the demo's faucet: the notes are real, the
     /// right to create them is not proved.
-    pub fn mint(
-        &mut self,
-        rng: &mut StdRng,
-        app: &App<'_>,
-        notes: &[Note],
-    ) -> Result<usize, Error> {
+    pub fn mint(&mut self, notes: &[Note]) -> Result<usize, Error> {
         let tachygrams = notes
             .iter()
             .map(|note| Tachygram::from(note.commitment()))
             .collect();
-        self.append(rng, app, tachygrams)
+        self.append(tachygrams)
     }
 
     /// Check a block against the chain and settle it. The caller has already
     /// verified the block's proof and signatures.
-    pub fn settle(
-        &mut self,
-        rng: &mut StdRng,
-        app: &App<'_>,
-        block: &Block,
-    ) -> Result<usize, Error> {
+    pub fn settle(&mut self, block: &Block) -> Result<usize, Error> {
         if block.aggregate.stamp.anchor != self.now.tip {
             return Err("block does not extend the tip".into());
         }
@@ -447,15 +561,10 @@ impl Chain {
                     .flat_map(|(bundle, ..)| tachygrams(bundle)),
             )
             .collect();
-        self.append(rng, app, all)
+        self.append(all)
     }
 
-    fn append(
-        &mut self,
-        rng: &mut StdRng,
-        app: &App<'_>,
-        tachygrams: Vec<Tachygram>,
-    ) -> Result<usize, Error> {
+    fn append(&mut self, tachygrams: Vec<Tachygram>) -> Result<usize, Error> {
         let mut fresh = HashSet::with_capacity(tachygrams.len());
         if !tachygrams
             .iter()
@@ -471,28 +580,7 @@ impl Chain {
             .commit();
         let after = prev.next_stamp(epoch(), &commit).map_err(proof_error)?;
 
-        // Extend the proof that links every past anchor to the new tip.
-        let (seed, ()) = app
-            .seed(
-                rng,
-                pool::AnchorSpanSeed,
-                witness::anchor_span_seed(((), ()), prev, epoch(), &tachygrams),
-            )
-            .map_err(proof_error)?;
-        let span = match self.now.span.clone() {
-            None => seed,
-            Some(span) => {
-                let members: Vec<_> = self.now.stamps.iter().map(|entry| entry.after).collect();
-                let witness =
-                    witness::anchor_span_fuse((*span.data(), *seed.data()), &members, &[after]);
-                app.fuse(rng, pool::AnchorSpanFuse, witness, span, seed)
-                    .map_err(proof_error)?
-                    .0
-            }
-        };
-
         self.seen.extend(fresh);
-        self.now.span = Some(span);
         self.now.tip = after;
         self.now.stamps.push(Arc::new(StampEntry {
             prev,
@@ -516,7 +604,7 @@ mod tests {
         let mut chain = Chain::new();
 
         let minted = [alice.note(rng, 60), alice.note(rng, 40)];
-        let stamp = chain.mint(rng, app, &minted).unwrap();
+        let stamp = chain.mint(&minted).unwrap();
         let prove = |chain: &Chain, keys: &Keys, input: (Note, usize), outputs: [Note; 2]| {
             let (note, stamp) = input;
             let order = Order {
@@ -557,8 +645,11 @@ mod tests {
         assert!(block.verify(rng, app).is_err());
         *block.adjuncts.last_mut().unwrap() = adjunct;
 
-        let settled = chain.settle(rng, app, &block).unwrap();
-        assert!(chain.settle(rng, app, &block).is_err(), "replay");
+        let settled = chain.settle(&block).unwrap();
+        assert!(chain.settle(&block).is_err(), "replay");
+
+        // The chain survives being saved and loaded between blocks.
+        let mut chain = Chain::from_bytes(&chain.to_bytes()).unwrap();
 
         // Bob spends a note created by an aggregate, joined with nothing else.
         let next = prove(
@@ -569,7 +660,14 @@ mod tests {
         );
         let block = Block::seal(rng, app, next.1, &[next.0]).unwrap();
         block.verify(rng, app).unwrap();
-        chain.settle(rng, app, &block).unwrap();
+        chain.settle(&block).unwrap();
+
+        // Spending an older note needs the link, which is saved on its own.
+        assert!(chain.needs_link(stamp));
+        chain.link(rng, app).unwrap();
+        let link = chain.span_to_bytes().unwrap();
+        let mut chain = Chain::from_bytes(&chain.to_bytes()).unwrap();
+        chain.restore_span(&link).unwrap();
 
         // Alice spends an old note again. The proof is valid; the chain is not fooled.
         let again = prove(
@@ -580,7 +678,7 @@ mod tests {
         );
         let block = Block::seal(rng, app, again.1, &[again.0]).unwrap();
         block.verify(rng, app).unwrap();
-        let error = chain.settle(rng, app, &block).unwrap_err().to_string();
+        let error = chain.settle(&block).unwrap_err().to_string();
         assert!(error.contains("double spend"), "{error}");
     }
 }

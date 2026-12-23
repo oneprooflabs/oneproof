@@ -29,21 +29,22 @@ jobs:
       - run: cargo clippy --release --locked --all-targets -- -D warnings
       - run: cargo test --release --locked
 
-  image:
-    runs-on: ubuntu-latest
+  site:
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t one-proof .
-      - name: Start the container and race two payments
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run site
+      - name: Build the engine on Convex's architecture and mint, then race
         run: |
-          docker run -d --name one-proof -p 4100:4100 one-proof
-          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:4100/ -o /dev/null
-          curl -fsS --json '{"count":2}' http://127.0.0.1:4100/api/run
-          for _ in $(seq 60); do
-            view=$(curl -sN --max-time 2 http://127.0.0.1:4100/api/events || true)
-            if grep -q '"settled":2' <<< "$view"; then exit 0; fi
-            sleep 5
-          done
-          docker logs one-proof
-          exit 1
+          cargo build --release --locked
+          mkdir chain
+          job='{"notes_per_wallet":5,"note_credits":20,"payments":[],'
+          echo "$job\"wallets\":2,\"house\":0}" | target/release/one-proof round chain | grep '"settled"'
+          echo "$job\"wallets\":0,\"house\":2}" | target/release/one-proof round chain | grep '"done"'

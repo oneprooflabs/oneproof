@@ -6,14 +6,13 @@
 
 One Proof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
 proposed Zcash scaling upgrade. People join from a browser, get test credits and
-pay each other privately. The server proves every payment, merges all the proofs
+pay each other privately. The backend proves every payment, merges all the proofs
 in a block into one, and then races the two ways of checking that block:
 
 - **One by one:** check every payment's own proof.
 - **One proof:** check a single proof that covers all of them.
 
-[**Watch the record run**](https://one-proof.vercel.app) as a replay, or run the app
-yourself to make new proofs.
+[**Try it live**](https://one-proof.vercel.app), or replay the record run there.
 
 ## The record run
 
@@ -32,66 +31,70 @@ yourself to make new proofs.
 Proving and merging the block took 40 minutes. That is a single run, so expect
 some variation.
 
-## Run it
+## Race on your own computer
 
-You need Git and [Rust](https://rustup.rs) 1.97 or newer.
+You need Git and [Rust](https://rustup.rs) 1.97 or newer. The first build takes a
+few minutes.
 
 ```sh
 git clone https://github.com/oneprooflabs/one-proof
 cd one-proof
-cargo run --release
-```
-
-Open <http://127.0.0.1:4100>. The first build takes a few minutes.
-
-To race one block without the website and get the result as JSON:
-
-```sh
 cargo run --release -- bench 10
 ```
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `ONE_PROOF_ADDR` | `127.0.0.1:4100` | Address to listen on |
-| `ONE_PROOF_MAX_RUN` | `1000` | Most test payments a visitor can start at once |
-| `ONE_PROOF_WORKERS` | cores / 3 | Payments proved at the same time, three threads each |
+This proves 10 payments, races them and prints the result as JSON. Any size up to
+1,000 works.
 
-### Publish the replay
+## Host the live site
 
-`sh scripts/build-site.sh` writes a static site to `dist/`. It plays back
-`results/challenge-1000.json` and needs no server; `vercel.json` uses it. Nothing
-is proved there, so racing and paying need the app itself.
-
-### Host it for other people
+The backend is a [Convex](https://convex.dev) project and the page is static.
+Besides Rust, you need Node.js 22 or newer and
+[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild), which builds the
+engine for Convex's Linux machines.
 
 ```sh
-docker build -t one-proof .
-docker run -p 4100:4100 -e ONE_PROOF_MAX_RUN=50 one-proof
+npm install
+npm run engine              # build the engine into convex/engine_binary.js
+npm run push                # deploy the functions
+npx convex run rounds:start # mint the first wallets
+npm run site                # write the page to dist/
 ```
 
-Lower `ONE_PROOF_MAX_RUN` on a public server: a race of 1,000 keeps every core
-busy for a long time, and other payments wait for it. Put HTTPS in front, since
-the page sends each player's wallet token with their requests.
+Set `data-convex` in [`web/index.html`](web/index.html) to your deployment's URL,
+then host `dist/` anywhere. `vercel.json` does that on Vercel.
+
+The limits in [`convex/limits.ts`](convex/limits.ts) keep a public site inside
+Convex's free plan: races of up to 5 payments and 16 minutes of proving a day.
+Raise them on a paid plan. Proving a payment there has taken between 25 seconds
+and 3 minutes, because Convex runs on faster and slower machines.
 
 ## How it works
 
 1. **Pay.** A payment spends up to four shielded notes and creates two: one for
    the recipient, one for change. It gets its own Tachyon proof.
-2. **Merge.** Workers merge proofs in pairs until one covers the whole block.
+2. **Merge.** Proofs are merged in pairs until one covers the whole block.
 3. **Check.** The block passes only if every signature, the list of covered
    payments and the aggregate proof all check out. The chain then rejects any
    payment that spends a note twice, and settles the rest.
 4. **Race.** The same payments are checked again, one by one, with their own
-   proofs. Then once more with one thread per core, which is the best case for
-   checking them separately.
+   proofs. The bench does it once more with one thread per core, which is the
+   best case for checking them separately.
+
+Convex stores the wallets, payments and chain, and pushes every change to the
+page. For each block it starts the Rust engine, which reads the chain and the
+payments, prints its progress as JSON lines and exits. New notes, balances and
+the new chain are saved in one transaction, so a failed block changes nothing and
+returns its payments.
 
 | File | What is in it |
 | --- | --- |
 | [`src/tachyon.rs`](src/tachyon.rs) | Notes, payments, merging, blocks and the chain |
-| [`src/prover.rs`](src/prover.rs) | The threads that prove and merge |
-| [`src/checker.rs`](src/checker.rs) | The threads that check separate proofs on every core |
-| [`src/engine.rs`](src/engine.rs) | Players, credits and the block loop |
-| [`src/web.rs`](src/web.rs), [`web/`](web) | The API and the page |
+| [`src/round.rs`](src/round.rs) | One block for the backend |
+| [`src/race.rs`](src/race.rs) | Test payments and the comparison |
+| [`src/prover.rs`](src/prover.rs), [`src/checker.rs`](src/checker.rs) | The bench's threads |
+| [`convex/game.ts`](convex/game.ts) | What the page can see and do |
+| [`convex/rounds.ts`](convex/rounds.ts), [`convex/engine.ts`](convex/engine.ts) | The steps of a block, and running the engine |
+| [`web/`](web) | The page |
 
 ## What the numbers mean
 
@@ -105,9 +108,8 @@ the page sends each player's wallet token with their requests.
 
 ## What this is not
 
-- **Not a network.** It is one server with its own in-memory chain. Restarting
-  it wipes every wallet and block.
-- **Not private from the host.** The server holds the demo wallets, so whoever
+- **Not a network.** It is one backend with its own small chain, not Zcash.
+- **Not private from the host.** The backend holds the demo wallets, so whoever
   runs it can see payments. A real wallet keeps its own keys.
 - **Not money.** Test credits come from a faucet and have no value.
 - **Not audited.** Tachyon is still in development, and so is this.

@@ -25,19 +25,20 @@ const storage = {
   },
 };
 
-async function call(path, body) {
-  const headers = { "Content-Type": "application/json" };
-  if (storage.token) headers.Authorization = `Bearer ${storage.token}`;
-  let response;
-  try {
-    response = await fetch(path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
-  } catch {
+const { ConvexClient, anyApi } = globalThis.convex;
+const { game } = anyApi;
+const server = new ConvexClient(document.body.dataset.convex);
+
+/** Run a mutation. The server's own refusals are written for the player. */
+async function call(mutation, args) {
+  if (!server.connectionState().isWebSocketConnected) {
     throw new Error("Can’t reach the server. Check your connection and try again.");
   }
-  if (response.status === 401) return null;
-  const answer = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(answer.error ?? "Check the form and try again.");
-  return answer;
+  try {
+    return await server.mutation(mutation, args);
+  } catch (error) {
+    throw new Error(typeof error.data === "string" ? error.data : "That didn’t work. Try again.");
+  }
 }
 
 function say(element, text, bad = false) {
@@ -138,7 +139,9 @@ function drawResult(block) {
     fact("Proofs to check", `${count(block.payments)} → 1`),
     fact("Proof data", `${size(block.separate_proof_bytes)} → ${size(block.aggregate_proof_bytes)}`),
     fact("Whole block", `${size(block.separate_total_bytes)} → ${size(block.aggregate_total_bytes)}`),
-    fact(`One by one on all ${block.cores} cores`, `${seconds(block.separate_parallel_ms)} s`),
+    ...(block.separate_parallel_ms
+      ? [fact(`One by one on all ${block.cores} cores`, `${seconds(block.separate_parallel_ms)} s`)]
+      : []),
   );
   const text = `${plural(block.payments, "private payment")}, one proof. Checked in ${seconds(block.aggregate_ms)}s instead of ${seconds(block.separate_ms)}s, ${factor(times(block))} faster. Tachyon proof merging, open source: https://one-proof.vercel.app`;
   $("copy").onclick = async () => {
@@ -174,17 +177,19 @@ function drawRace() {
   if (aggregate && !burning && !replay) detonate();
   burning = Boolean(aggregate);
 
-  const { phase, elapsed_ms: elapsed } = current;
+  const { phase } = current;
+  const elapsed = Date.now() - current.phase_at;
   let stage = "";
   if (replay) stage = `Record run: ${plural(total, "payment")}. Start a race to make your own.`;
   else if (finished) stage = `Block ${current.block}: ${plural(total, "payment")} checked both ways.`;
   else if (phase === "filling") stage = `Block ${current.block} is open with ${plural(total, "payment")}. It closes in a few seconds.`;
   else if (phase === "proving") {
-    const left = current.proved >= 3 ? ` About ${duration((elapsed / current.proved) * (total - current.proved))} left.` : "";
+    const left = current.proved >= 2 ? ` About ${duration((elapsed / current.proved) * (total - current.proved))} left.` : "";
     stage = `Block ${current.block}: proving and merging ${plural(total, "payment")}.${total > current.proved ? left : ""}`;
   } else if (phase === "racing") stage = `Block ${current.block} is racing. One proof goes first, then ${plural(total, "proof")} one by one.`;
-  else stage = view.error ?? "Start a race to make the first block.";
+  else stage = "Start a race to make the first block.";
   if (view.error && phase === "idle") stage = view.error;
+  if (playing) stage = `Recorded run: ${plural(total, "payment")}. Both clocks start together here; they were measured one after the other.`;
   $("stage").textContent = stage;
 
   $("separate-caption").textContent = done || phase === "racing"
@@ -194,7 +199,8 @@ function drawRace() {
     ? `1 proof checked, covering ${plural(total, "payment")}`
     : phase === "proving" ? `${count(current.merged)} of ${plural(Math.max(0, total - 1), "merge")} done` : "";
 
-  if (done) boom(factor(times(done)), "faster to check");
+  if (done?.payments === 1) boom("1 = 1", "one payment, nothing to merge");
+  else if (done) boom(factor(times(done)), "faster to check");
   else if (aggregate) boom("Checked", `${factor(Math.max(separate, aggregate) / aggregate)} faster and counting`);
   else $("boom").replaceChildren();
   if (shown !== done) drawResult(done);
@@ -203,14 +209,14 @@ function drawRace() {
 function drawStatus() {
   const { phase, block, payments, proved, checked } = view.current;
   const text = {
-    starting: "Warming up",
     idle: "Ready to race",
+    minting: "Minting test credits",
     filling: `Block ${block} is open`,
     proving: `Proving ${count(proved)}/${count(payments)}`,
     racing: `Racing ${count(checked)}/${count(payments)}`,
   }[phase];
   $("status").textContent = text;
-  $("status").classList.toggle("live", !["starting", "idle"].includes(phase));
+  $("status").classList.toggle("live", phase !== "idle");
 }
 
 function drawBlocks() {
@@ -247,30 +253,31 @@ function drawRecord() {
   $("record-note").textContent = `Bars are to scale. Measured on an Apple M5 Pro. Making and merging the ${count(record.payments)} proofs took ${duration(record.proving_ms)} beforehand.`;
 }
 
-const SIZES = [2, 10, 50, 100, 1000];
+const SIZES = [2, 3, 5, 10, 50, 100, 1000];
 function drawSizes() {
   const holder = $("run-form").querySelector(".sizes");
   if (holder.querySelector("label")) return;
-  const allowed = SIZES.filter((n) => n <= view.max_run);
+  const allowed = SIZES.filter((n) => n <= view.max_race);
   for (const n of allowed) {
     const [label, input] = [document.createElement("label"), document.createElement("input")];
-    Object.assign(input, { type: "radio", name: "count", value: n, className: "hidden", checked: n === Math.min(10, allowed.at(-1)) });
+    Object.assign(input, { type: "radio", name: "count", value: n, className: "hidden", checked: n === Math.min(3, allowed.at(-1)) });
     label.append(input, count(n));
     holder.append(label);
   }
   estimate();
 }
 
+/** The host has a fast and a slow kind of machine: about 0.5 and 2.5 minutes a payment. */
 function estimate() {
   const n = Number(new FormData($("run-form")).get("count"));
-  const pace = view?.blocks.findLast((block) => block.payments >= 5) ?? record;
-  say($("run-hint"), pace?.payments ? `Takes about ${duration((pace.proving_ms / pace.payments) * n + pace.separate_ms / pace.payments * n)} to prove and race.` : "");
+  say($("run-hint"), `Takes ${duration(30_000 * n)} to ${duration(150_000 * n)}, depending on the machine it gets.`);
 }
 $("run-form").addEventListener("change", estimate);
 $("run-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
-    await call("/api/run", { count: Number(new FormData(event.target).get("count")) });
+    stopReplay();
+    await call(game.race, { count: Number(new FormData(event.target).get("count")) });
     say($("run-hint"), "Race started.");
   } catch (error) {
     say($("run-hint"), error.message, true);
@@ -281,9 +288,15 @@ $("run-form").addEventListener("submit", async (event) => {
 
 const STATUS = { queued: "Waiting for the next block", proving: "Proving", failed: "Returned" };
 
-async function drawWallet() {
-  const me = storage.token ? await call("/api/me").catch(() => undefined) : null;
-  if (me === undefined) return; // Offline. Keep what is on screen.
+let unwatch = () => {};
+function watchWallet() {
+  unwatch();
+  const { token } = storage;
+  if (token) unwatch = server.onUpdate(game.me, { token }, drawWallet);
+  else drawWallet(null);
+}
+
+function drawWallet(me) {
   if (!me && storage.token) {
     storage.token = null;
     say($("join-hint"), "The chain restarted, so your old wallet is gone. Join again.");
@@ -319,8 +332,14 @@ async function drawWallet() {
 $("join-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
-    storage.token = (await call("/api/join", { handle: $("handle").value })).token;
-    await drawWallet();
+    const token = [...crypto.getRandomValues(new Uint8Array(32))]
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    await call(game.join, { handle: $("handle").value, token });
+    storage.token = token;
+    await new Promise((shown) => {
+      watchWallet();
+      const stop = server.onUpdate(game.me, { token }, () => (stop(), shown()));
+    });
     ($("to").value ? $("amount") : $("to")).focus();
   } catch (error) {
     say($("join-hint"), error.message, true);
@@ -332,10 +351,12 @@ $("send-form").addEventListener("submit", async (event) => {
   const button = event.target.querySelector("button");
   button.disabled = true;
   try {
-    await call("/api/send", { to: $("to").value, amount: Number($("amount").value), message: $("message").value });
+    if (!storage.token) throw new Error("Join first to send credits.");
+    await call(game.send, {
+      token: storage.token, to: $("to").value, amount: Number($("amount").value), message: $("message").value,
+    });
     say($("send-hint"), "Sent. It settles in the next block.");
     $("amount").value = $("message").value = "";
-    await drawWallet();
   } catch (error) {
     say($("send-hint"), error.message, true);
   } finally {
@@ -346,86 +367,80 @@ $("to").value = new URLSearchParams(location.search).get("to") ?? "";
 
 /* ── Live updates ── */
 
-let walletKey = "";
 function update(next) {
+  if (!next.current) return ($("status").textContent = "Warming up");
   view = next;
   drawSizes();
   drawStatus();
-  drawRace();
+  if (!playing) drawRace();
   drawBlocks();
   $("settled").textContent = count(view.settled);
   $("goal-bar").style.width = `${Math.min(100, (view.settled / view.goal) * 100)}%`;
-  // Receipts can only change when one of these does.
-  const key = [view.current.phase, view.settled, view.queued, view.players].join();
-  if (key !== walletKey) drawWallet();
-  walletKey = key;
 }
-
-record = await fetch("/record.json").then((response) => response.json()).catch(() => null);
-drawRecord();
 
 /* ── Replay: the same screens, driven by the recorded run ── */
 
-const RECORDED = { block: 1, proved: 0, merged: 0, elapsed_ms: 0 };
 let playing = 0;
 
 function showRecording(ms) {
-  const total = record.payments;
-  const over = ms >= record.separate_ms;
+  const live = view;
   view = {
-    blocks: over ? [{ ...record, block: 1 }] : [],
+    blocks: [],
     current: {
-      ...RECORDED,
-      phase: over ? "idle" : "racing",
-      payments: total,
-      proved: total,
-      checked: Math.floor(total * Math.min(1, ms / record.separate_ms)),
-      separate_ms: Math.min(ms, record.separate_ms),
+      phase: "racing",
+      phase_at: Date.now(),
+      block: -1,
+      payments: record.payments,
+      proved: record.payments,
+      checked: Math.floor(record.payments * (ms / record.separate_ms)),
+      separate_ms: ms,
       aggregate_ms: ms >= record.aggregate_ms ? record.aggregate_ms : null,
     },
   };
   drawRace();
-  $("stage").textContent = over
-    ? `Recorded run: ${plural(total, "payment")} checked both ways.`
-    : `Recorded run: ${plural(total, "payment")}. Both clocks start together here; they were measured one after the other.`;
-  if (!over) $("one-time").textContent = seconds(Math.min(ms, record.aggregate_ms));
+  $("one-time").textContent = seconds(Math.min(ms, record.aggregate_ms));
+  view = live;
 }
 
 function replay() {
-  cancelAnimationFrame(playing);
-  if ($("replay").dataset.playing) return finish();
-  $("replay").dataset.playing = "yes";
-  $("replay").textContent = "Skip to the result";
+  if (playing) return stopReplay();
+  $("replay").textContent = "Stop the replay";
   const start = performance.now();
   const tick = () => {
     const ms = performance.now() - start;
-    if (ms >= record.separate_ms) return finish();
-    showRecording(ms);
+    if (ms >= record.separate_ms) return stopReplay(record);
     playing = requestAnimationFrame(tick);
+    showRecording(ms);
   };
   tick();
 }
 
-function finish() {
-  delete $("replay").dataset.playing;
-  $("replay").textContent = "Replay the race";
-  showRecording(Infinity);
+/** Back to the live race, or stay on the finished record until the next one. */
+function stopReplay(finished) {
+  if (!playing) return;
+  cancelAnimationFrame(playing);
+  playing = 0;
+  $("replay").textContent = "Replay the 1,000-payment race";
+  if (finished && view?.current.phase === "idle") {
+    const live = view;
+    view = { blocks: [], current: { ...live.current, block: 0 } };
+    drawRace();
+    view = live;
+  } else if (view) drawRace();
 }
+$("replay").addEventListener("click", replay);
 
-function connect() {
-  const events = new EventSource("/api/events");
-  events.onmessage = (event) => {
-    const next = JSON.parse(event.data);
-    if (next.current) update(next);
-  };
-  events.onerror = () => {
+/* ── Live updates ── */
+
+record = await fetch("/record.json").then((response) => response.json()).catch(() => null);
+$("replay").hidden = !record;
+drawRecord();
+watchWallet();
+server.onUpdate(game.view, {}, update);
+setInterval(() => {
+  const { isWebSocketConnected, hasEverConnected } = server.connectionState();
+  if (!isWebSocketConnected && hasEverConnected) {
     $("status").textContent = "Reconnecting";
     $("status").classList.remove("live");
-  };
-}
-
-if (document.body.classList.contains("replay")) {
-  $("status").textContent = "Recorded run";
-  $("replay").addEventListener("click", replay);
-  if (record) finish();
-} else connect();
+  } else if (view) drawStatus();
+}, 2_000);

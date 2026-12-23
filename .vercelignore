@@ -3,3 +3,5 @@
 !/results
 !/scripts
 !/vercel.json
+!/package.json
+!/package-lock.json

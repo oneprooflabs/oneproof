@@ -40,10 +40,6 @@ impl Checkers {
         Ok(Self { threads })
     }
 
-    pub fn count(&self) -> usize {
-        self.threads.len()
-    }
-
     /// Check every payment's own proof and return how long that took.
     pub fn verify(&self, payments: &Arc<Vec<Payment>>) -> Result<Duration, Error> {
         let (done, results) = channel();

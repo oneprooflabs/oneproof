@@ -4,3 +4,5 @@
 /.vercel/
 .env*
 .vercel
+/node_modules/
+/convex/engine_binary.js
