@@ -1,85 +1,100 @@
-<img src="web/images/logo.jpg" alt="Oneproof logo" width="96">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/images/logo-dark.svg">
+  <img src="web/images/logo-light.svg" alt="Oneproof logo" width="96">
+</picture>
 
 # Oneproof
 
-**1,000 private payments. One proof.**
+Oneproof proves shielded [Tachyon](https://tachyon.z.cash/) payments, recursively
+aggregates their proofs into a single proof per block, and benchmarks aggregate
+verification against verifying each payment's proof separately. Tachyon is a proposed
+shielded transaction protocol for Zcash.
 
-Oneproof is a live challenge for [Tachyon](https://tachyon.z.cash/), the
-proposed Zcash scaling upgrade. People join from a browser, get test credits and
-pay each other privately. The backend proves every payment, merges all the proofs
-in a block into one, and then races the two ways of checking that block:
+The repository contains the Rust engine, a Convex backend that maintains a demo chain,
+and the site at [one-proof.vercel.app](https://one-proof.vercel.app), which runs live
+blocks of up to 5 payments and replays the recorded 1,000-payment block.
 
-- **One by one:** check every payment's own proof.
-- **One proof:** check a single proof that covers all of them.
+## Protocol
 
-[**Try it live**](https://one-proof.vercel.app), or replay the record run there.
+Each payment is a Tachyon bundle that spends up to four notes and creates two, the
+payment and the change. An action contributes two tachygrams (nullifiers or note
+commitments) and the bundle's fee authorization one, for at most 13 per payment. The
+bundle's stamp carries a [Ragu](https://github.com/tachyon-zcash/ragu) proof, a
+recursive SNARK over the Pasta curves with no trusted setup.
 
-## The record run
+Aggregation merges uncompressed stamps pairwise. A block of _n_ payments takes _n_ − 1
+merges, after which the final stamp is rerandomized and compressed to 6,208 bytes,
+independent of _n_. One bundle carries the aggregate stamp. The others are stripped of
+theirs and become adjuncts, referenced by transaction id.
 
-1,000 payments in one block, on one machine with 15 cores
+Block verification:
+
+1. Match the adjunct transaction ids against the set listed in the aggregate stamp.
+2. Verify the binding signature and all action signatures of every bundle.
+3. Recompute the tachygram set commitment from the covered bundles.
+4. Verify the aggregate proof.
+
+Settlement then requires the stamp's anchor to equal the chain tip and rejects the
+block if any tachygram has already been published.
+
+A stamp covers at most 16,383 tachygrams, so the engine caps blocks at 1,000 payments.
+
+## Benchmark
+
+1,000 payments with one input and two outputs each, on an Apple M5 Pro with 15 cores
 ([raw result](benchmarks/challenge-1000.json)):
 
-| | One by one | One proof | |
-| --- | ---: | ---: | ---: |
-| Time to check | 106.9 s | 1.67 s | **64× faster** |
-| Time to check, separate proofs on all 15 cores | 13.0 s | 1.67 s | **7.8× faster** |
-| Proof data | 6.2 MB | 6.2 KB | **1,000× smaller** |
-| Whole block | 7.0 MB | 0.76 MB | **9.2× smaller** |
+- Aggregate verification: 1.67 s
+- Separate verification, sequential: 106.9 s (64×)
+- Separate verification, one thread per core: 13.0 s (7.8×)
+- Proof size: 6,208 bytes aggregated, 6.2 MB separate (1,000×)
+- Block size: 0.76 MB aggregated, 7.0 MB separate (9.2×)
+- Proving and aggregation: 40 min
 
-Proving and merging the block took 40 minutes. That is a single run, so expect
-some variation.
+These are single-run figures. Verification times include signature checks and exclude
+proving, networking and disk. The baseline is Tachyon without aggregation, not
+Zcash's current proof system. [`docs/benchmarks.md`](docs/benchmarks.md) covers the
+methodology, smaller block sizes and how verification cost scales.
 
-## Race on your own computer
-
-You need Git and [Rust](https://rustup.rs) 1.97 or newer. The first build takes a
-few minutes.
+To run it, with [Rust](https://rustup.rs) 1.97 or newer:
 
 ```sh
 git clone https://github.com/oneprooflabs/oneproof
 cd oneproof
-cargo run --release -- bench 10
+cargo run --release -- bench 1000
 ```
 
-This proves 10 payments, races them and prints the result as JSON. Any size up to
-1,000 works.
+`bench` accepts 1 to 1,000 payments and writes the result to stdout as JSON and
+progress to stderr. `ONEPROOF_WORKERS` sets the number of concurrent proving workers
+and defaults to one per three cores. Fewer workers use less memory.
 
-## How it works
+## Repository
 
-Every payment gets its own Tachyon proof. Proofs are merged in pairs until one covers
-the whole block. A block settles only if its signatures, its list of payments and its
-one proof all check out, and no note is spent twice.
+- [`engine/`](engine): Rust crate for proving, aggregation, verification and the CLI
+- [`convex/`](convex): backend for wallets, payments, chain state and round scheduling
+- [`web/`](web): static site, without a bundler
+- [`benchmarks/`](benchmarks): recorded results
+- [`scripts/`](scripts): engine and site builds, local server, repository checks
+- [`docs/`](docs): [architecture](docs/architecture.md),
+  [benchmarks](docs/benchmarks.md) and [hosting](docs/hosting.md)
 
-| Folder | What is in it |
-| --- | --- |
-| [`engine/`](engine) | The Rust engine that proves, merges and checks payments |
-| [`convex/`](convex) | The backend that stores wallets, payments and the chain |
-| [`web/`](web) | The site |
-| [`benchmarks/`](benchmarks) | Recorded results |
-| [`scripts/`](scripts) | Builds, the local server and repository checks |
-| [`docs/`](docs) | Everything below |
+## Security model
 
-- [Architecture](docs/architecture.md): how a block is made and how the parts talk
-- [Benchmarks](docs/benchmarks.md): what the numbers mean and what they leave out
-- [Hosting](docs/hosting.md): run the live site yourself
-
-## What this is not
-
-- **Not a network.** It is one backend with its own small chain, not Zcash.
-- **Not private from the host.** The backend holds the demo wallets, so whoever
-  runs it can see payments. A real wallet keeps its own keys.
-- **Not money.** Test credits come from a faucet and have no value.
-- **Not audited.** Tachyon is still in development, and so is this.
+- The chain is maintained by a single backend. There is no consensus or peer-to-peer
+  network, and it does not connect to Zcash.
+- The backend holds every wallet's spending key, so payments are not private from the
+  host.
+- Credits are minted by a faucet without a proof of issuance and have no value.
+- Transaction ids and signature hashes are derived from the bundle commitment, because
+  Tachyon does not specify a transaction format yet.
+- Neither Oneproof nor Ragu has been audited. Tachyon is under development.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) to set up a clone, and
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). Google Sans and Chelsea Market are used
-under the SIL Open Font License; see [`web/fonts`](web/fonts). The icons are
-[Rune Icons](https://www.runeicons.com/), under Apache 2.0. Tachyon and its dependencies
-keep their own licenses.
+[MIT](LICENSE)
 
-Oneproof is independent. It is not affiliated with Project Tachyon, Zcash or
-Electric Coin Co.
+Oneproof is not affiliated with Project Tachyon, Zcash or Electric Coin Co.
