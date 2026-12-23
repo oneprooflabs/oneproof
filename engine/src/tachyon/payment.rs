@@ -149,7 +149,16 @@ pub(super) fn publish(
         .rerandomize(rng, app)
         .and_then(|stamp| stamp.compress(rng, app))
         .map_err(proof_error)?;
-    Ok(bundle.clone().with_stamp(stamp))
+    // Field by field, because cloning the bundle would copy its 34 MB proof too.
+    Ok(Published {
+        value_balance: bundle.value_balance,
+        actions: bundle.actions.clone(),
+        fee: bundle.fee,
+        fee_auth: bundle.fee_auth,
+        binding_sig: bundle.binding_sig,
+        memo: bundle.memo.clone(),
+        stamp,
+    })
 }
 
 /// Merge two partial blocks into one proof covering both.
