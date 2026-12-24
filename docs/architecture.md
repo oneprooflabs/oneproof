@@ -129,5 +129,4 @@ Rune Icons package and serves them as one file, `/icons.svg`.
 | [`scramble.ts`](../web/scramble.ts) | The scramble between your view of a transfer and the chain's |
 | [`icons.ts`](../web/icons.ts), [`copy.ts`](../web/copy.ts) | Icons drawn by a script, and the button that copies text |
 | [`server.ts`](../web/server.ts) | The connection to the backend |
-| [`burner.ts`](../web/burner.ts) | The WebGL loop, noise and colours that every fire shares |
-| [`fire.ts`](../web/fire.ts) | The big fire on the home page and in the footer |
+| [`proofs.ts`](../web/proofs.ts) | The wall of 1,000 proofs on the home page that folds into one |

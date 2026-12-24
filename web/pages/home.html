@@ -6,14 +6,15 @@
 
 <main id="main">
 <section class="hero">
-  <div class="fire"><canvas id="hero-fire" aria-hidden="true"></canvas></div>
-  <div class="mark"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="#fff" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg></div>
-  <div class="wrap words">
-    <h1>1,000 private payments. <span>One proof.</span></h1>
-    <div class="pitch">
-      <p>Built on <a href="https://tachyon.z.cash/">Tachyon</a>, the proposed scaling upgrade for Zcash. It merges the proofs of a whole block into one, so the block is checked in 0.18 seconds instead of 13.3.</p>
-      <div class="buttons"><a class="button ink" href="/transfer">Make a transfer<svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right"/></svg></a><a class="button glass" href="/docs">Read the docs</a></div>
-    </div>
+  <h1>1,000 private payments. <span>One proof.</span></h1>
+  <div class="fold">
+    <canvas id="proofs" aria-hidden="true"></canvas>
+    <div class="one" id="one" aria-hidden="true"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="currentColor" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg><p><b>One proof</b><span>1,000 payments, 6.2 KB</span></p></div>
+    <button class="tally" id="fold" type="button" aria-label="Merge or split the proofs"><b id="tally">1,000</b> <span id="tally-word">proofs</span></button>
+  </div>
+  <div class="pitch">
+    <p>Built on <a href="https://tachyon.z.cash/">Tachyon</a>, the proposed scaling upgrade for Zcash. It merges the proofs of a whole block into one, so the block is checked in 0.18 seconds instead of 13.3.</p>
+    <div class="buttons"><a class="button ink" href="/transfer">Make a transfer</a><a class="button glass" href="/docs">Read the docs</a></div>
   </div>
 </section>
 <section class="wrap benchmark" aria-labelledby="benchmark-title">
@@ -28,7 +29,7 @@
       <canvas id="separate-squares" aria-hidden="true"></canvas>
       <p class="name"><span id="separate-size">6.21 MB</span> to download</p>
     </div>
-    <div class="card">
+    <div class="card merged">
       <p class="name">1 merged proof</p>
       <p class="clock"><span id="one-time">0.18</span><small>seconds</small></p>
       <canvas id="one-squares" aria-hidden="true"></canvas>
@@ -39,5 +40,9 @@
     <div class="buttons"><button class="button ink" id="replay" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#play"/></svg><span>Play at real speed</span></button><button class="button glass" id="live" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#live"/></svg><span>Run a live block</span></button></div>
     <p class="hint" id="stage" role="status"></p>
   </div>
+</section>
+<section class="wrap close">
+  <h2>Send one yourself</h2>
+  <a class="button dark" href="/transfer">Make a transfer</a>
 </section>
 </main>

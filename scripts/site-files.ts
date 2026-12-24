@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import { sprite } from "./icon-sprite.ts";
 
-const modules = ["benchmark", "burner", "copy", "docs", "dom", "fire", "footer", "format", "home", "icons", "merge-tree", "scramble", "server", "speed-chart", "squares", "svg", "transfer"];
+const modules = ["benchmark", "copy", "docs", "dom", "format", "home", "icons", "merge-tree", "proofs", "scramble", "server", "speed-chart", "squares", "svg", "transfer"];
 const images = ["icon.png", "apple-icon.png", "og.jpg"];
-const fonts = ["google-sans.woff2", "chelsea-market.woff2"];
+const fonts = ["inter.woff2"];
 
 /** Copied as they are. */
 export const files: Record<string, string> = {
