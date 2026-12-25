@@ -18,7 +18,7 @@ export async function call<Mutation extends FunctionReference<"mutation">>(
   mutation: Mutation, args: FunctionArgs<Mutation>,
 ): Promise<FunctionReturnType<Mutation>> {
   if (!server.connectionState().isWebSocketConnected) {
-    throw new Error("Can’t reach the server. Check your connection and try again.");
+    throw new Error("Can’t reach the server. It may be down, so try again in a few minutes.");
   }
   try {
     return await server.mutation(mutation, args);
