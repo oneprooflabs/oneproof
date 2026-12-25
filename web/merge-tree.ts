@@ -1,5 +1,6 @@
 // The picture of a thousand proofs merging into one, drawn from the real tree.
 import { $ } from "./dom.js";
+import { COLORS } from "./colors.js";
 import { count } from "./format.js";
 import { shape } from "./svg.js";
 
@@ -20,6 +21,9 @@ function draw() {
   const height = Math.max(380, Math.min(560, width * 0.76));
   const svg = shape(null, "svg", { viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
   const [top, bottom] = [10, height - 14];
+  // Every payment starts in its own color, and the branches carry them down.
+  const spectrum = shape(shape(svg, "defs"), "linearGradient", { id: "spectrum", gradientUnits: "userSpaceOnUse", x1: LABELS, x2: width - 8, y1: 0, y2: 0 });
+  COLORS.forEach((color, index) => shape(spectrum, "stop", { offset: index / (COLORS.length - 1), "stop-color": color }));
 
   // Rounds sit further apart as the gaps they have to cross grow.
   const share = rounds.map((_, round) => (round * (round + 7)) / ((rounds.length - 1) * (rounds.length + 6)));
@@ -35,7 +39,7 @@ function draw() {
     if (round < rounds.length - 1) {
       let path = "";
       for (let index = 0; index < rounds[round]; index++) path += branch(round, index);
-      shape(svg, "path", { d: path, class: "branch", "stroke-width": 0.5 + depth, "stroke-opacity": 0.2 + depth * 0.5 });
+      shape(svg, "path", { d: path, class: "branch", "stroke-width": 0.5 + depth, "stroke-opacity": 0.4 + depth * 0.5 });
     }
     // The first rounds are too close together to name each one.
     if (round > 3 || round === 0) {

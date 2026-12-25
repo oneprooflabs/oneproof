@@ -3,6 +3,7 @@ import { copies } from "./copy.js";
 import { $ } from "./dom.js";
 import { type Recorded, onEveryCore } from "./format.js";
 import { drawTree } from "./merge-tree.js";
+import "./mosaic.js";
 import { drawSpeed } from "./speed-chart.js";
 
 /* ── Contents ── */

@@ -9,7 +9,10 @@
   <h1>1,000 private payments. <span>One proof.</span></h1>
   <div class="fold">
     <canvas id="proofs" aria-hidden="true"></canvas>
-    <div class="one" id="one" aria-hidden="true"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="currentColor" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg><p><b>One proof</b><span>1,000 payments, 6.2 KB</span></p></div>
+    <div class="one" id="one" aria-hidden="true">
+      <div class="plate"><canvas id="inside"></canvas></div>
+      <div class="label"><svg viewBox="130 130 740 740" aria-hidden="true"><path fill="currentColor" d="M483.4 849.1A390 320 -42 1 0 407.2 852.3Q424.2 853.0 427.5 836.0L475.3 590.0C504.5 440.0 446.6 398.0 372.5 404.0C348.1 406.0 347.1 380.0 369.9 371.0C436.6 347.0 495.1 308.0 548.6 254.0C563.5 239.0 584.2 246.0 579.9 268.0L469.8 834.2Q466.5 851.2 483.4 849.1Z"/></svg><p><b>One proof</b><span>1,000 payments</span></p><strong>6.2 KB</strong></div>
+    </div>
     <button class="tally" id="fold" type="button" aria-label="Merge or split the proofs"><b id="tally">1,000</b> <span id="tally-word">proofs</span></button>
   </div>
   <div class="pitch">
@@ -42,7 +45,11 @@
   </div>
 </section>
 <section class="wrap close">
-  <h2>Send one yourself</h2>
-  <a class="button dark" href="/transfer">Make a transfer</a>
+  <canvas class="mosaic" aria-hidden="true"></canvas>
+  <div>
+    <h2>Send one yourself</h2>
+    <p>Claim 100 test credits and pay a friend. All the chain sees is a valid proof.</p>
+    <a class="button ink" href="/transfer">Make a transfer</a>
+  </div>
 </section>
 </main>

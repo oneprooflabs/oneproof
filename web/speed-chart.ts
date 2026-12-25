@@ -1,5 +1,6 @@
 // The speed limit: how much faster a block is to check as it grows.
 import { $ } from "./dom.js";
+import { COLORS } from "./colors.js";
 import { type Block, count, factor, plural, seconds, times } from "./format.js";
 import { shape } from "./svg.js";
 
@@ -42,8 +43,8 @@ export function drawSpeed(blocks: Block[]) {
 
     const svg = shape(null, "svg", { viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
     const fade = shape(shape(svg, "defs"), "linearGradient", { id: "fade", x1: 0, y1: 0, x2: 0, y2: 1 });
-    shape(fade, "stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.22 });
-    shape(fade, "stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 });
+    shape(fade, "stop", { offset: 0, "stop-color": COLORS[0], "stop-opacity": 0.55 });
+    shape(fade, "stop", { offset: 1, "stop-color": COLORS[0], "stop-opacity": 0 });
 
     for (const value of [0, 25, 50, 75]) {
       shape(svg, "line", { x1: left, x2: right, y1: y(value), y2: y(value), class: "grid" });

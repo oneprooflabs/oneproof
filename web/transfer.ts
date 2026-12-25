@@ -1,4 +1,5 @@
 // The transfer page: one payment to fill in, the wallet behind it and every payment sent.
+import { COLORS, colorOf } from "./colors.js";
 import { copies } from "./copy.js";
 import { $, say } from "./dom.js";
 import { count, plural } from "./format.js";
@@ -80,8 +81,10 @@ function tell(text: string, bad = false) {
   if (!chainSide() || bad) say($("desk-hint"), text, bad);
 }
 
-/** The button says exactly what it will do. */
+/** The button says exactly what it will do, and the payment takes the color of whoever gets it. */
 function drawSend() {
+  $("sum").style.setProperty("--person", name("to") ? colorOf(name("to")) : "");
+  $("sum").classList.toggle("blue", Boolean(name("to")) && colorOf(name("to")) === COLORS[0]);
   const amount = Number(field("amount").value);
   if (sent) dress(button, "check", "Sent");
   else if (!me) dress(button, "claim", "Claim 100 credits");
@@ -101,7 +104,11 @@ function pick(label: string, id: string, value: string | number) {
 function drawPicks() {
   const people = [...new Set(me?.receipts.map((receipt) => receipt.with))].slice(0, PEOPLE_SHOWN);
   const amounts = AMOUNTS.filter((amount) => !me || amount < me.sendable);
-  $("people").replaceChildren(...people.map((person) => pick(`@${person}`, "to", person)));
+  $("people").replaceChildren(...people.map((person) => {
+    const choice = pick(`@${person}`, "to", person);
+    choice.style.setProperty("--person", colorOf(person));
+    return choice;
+  }));
   $("amounts").replaceChildren(
     ...amounts.map((amount) => pick(count(amount), "amount", amount)),
     ...(me?.sendable ? [pick("Max", "amount", me.sendable)] : []),
@@ -197,6 +204,8 @@ function drawReceipts({ receipts }: Wallet) {
     const [item, who, status] = [make("li"), make("div"), make("span", text, "status")] as const;
     who.append(make("b", `${incoming ? "From" : "To"} @${receipt.with}`), make("p", receipt.message));
     if (receipt.txid) status.title = `Transaction ${receipt.txid}`;
+    item.style.setProperty("--person", colorOf(receipt.with));
+    item.classList.toggle("blue", colorOf(receipt.with) === COLORS[0]);
     item.append(icon(sign), who, status, make("strong", `${incoming ? "+" : "−"}${count(receipt.amount)}`));
     if (done !== undefined) {
       const [bar, fill] = [make("div", "", "bar"), make("i")] as const;

@@ -129,4 +129,6 @@ Rune Icons package and serves them as one file, `/icons.svg`.
 | [`scramble.ts`](../web/scramble.ts) | The scramble between your view of a transfer and the chain's |
 | [`icons.ts`](../web/icons.ts), [`copy.ts`](../web/copy.ts) | Icons drawn by a script, and the button that copies text |
 | [`server.ts`](../web/server.ts) | The connection to the backend |
+| [`colors.ts`](../web/colors.ts) | The six colors of the payments, and which one falls where |
+| [`mosaic.ts`](../web/mosaic.ts) | The drifting field of colored proofs behind a heading |
 | [`proofs.ts`](../web/proofs.ts) | The wall of 1,000 proofs on the home page that folds into one |

@@ -1,16 +1,20 @@
-// The hero: a curved wall of 1,000 proofs that folds into one, and back.
+// The hero: a curved wall of 1,000 proofs that swirls into one, and back.
+import { COLORS, channels } from "./colors.js";
 
 const COLUMNS = 50;
 const ROWS = 20;
 const TOTAL = COLUMNS * ROWS;
-const MERGE_MS = 2600;
+const MERGE_MS = 3000;
+const ARRIVE_MS = 1500;
 const WALL_MS = 3200;
 const ONE_MS = 4200;
 
 const VERTEX = `#version 300 es
 in vec2 corner;
-uniform float time, merged, aspect, zoom, ghost;
-uniform vec2 pointer;
+uniform float time, merged, aspect, zoom, ghost, arrive, ring;
+uniform vec2 pointer, hand;
+uniform vec3 palette[${COLORS.length}];
+out vec3 tint;
 out vec2 at;
 out float shade, fade, fine;
 
@@ -32,12 +36,26 @@ void main() {
   // The middle leaves first; the last ones come from the far ends.
   float start = min(abs(around) * 1.1 + hash(id) * 0.18, 0.6);
   float gone = ghost > 0.5 ? 0.0 : smoothstep(0.0, 1.0, (merged - start) / 0.4);
+  float flying = sin(gone * 3.14159);
 
-  float turn = angle * (1.0 - gone);
-  vec3 across = vec3(cos(turn), 0.0, sin(turn));
+  // On the first visit the wall builds itself outward from the middle.
+  float built = smoothstep(0.0, 1.0, arrive * 2.2 - abs(around) * 2.0 - hash(id + 2.0) * 0.2);
+  size *= mix(0.2, 1.0, built);
+
+  // Proofs under the pointer lean out of the wall.
+  vec2 seen = home.xy * zoom / (1.0 - home.z);
+  float near = exp(-dot(seen - hand, seen - hand) * 9.0) * (1.0 - gone) * (1.0 - ghost);
+
+  // They leave on a flat orbit around the one, and tumble on the way.
+  float swirl = flying * 1.25 + gone * 0.9;
   vec3 place = mix(home, vec3(0.0, 0.0, -5.0), gone);
-  place.y += sin(gone * 3.14159) * (hash(id + 7.0) - 0.5) * 2.4;
-  place += across * corner.x * size.x * 0.5 + vec3(0.0, corner.y * size.y * 0.5, 0.0);
+  place.xy = vec2(place.x * cos(swirl) - place.y * sin(swirl) * 1.6, place.y * cos(swirl) + place.x * sin(swirl) * 0.3);
+  place.y += flying * (hash(id + 7.0) - 0.5) * 1.7;
+  place.z += flying * (0.5 + hash(id + 9.0) * 1.7) + near * 1.1;
+  float turn = angle * (1.0 - gone) + flying * (hash(id + 4.0) - 0.5) * 2.6;
+  float roll = flying * (hash(id + 6.0) - 0.5) * 1.8;
+  vec2 flat_at = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * (corner * size * 0.5);
+  place += vec3(cos(turn), 0.0, sin(turn)) * flat_at.x + vec3(0.0, flat_at.y, 0.0);
 
   place.x -= pointer.x * 0.16;
   place.y += pointer.y * 0.1;
@@ -46,9 +64,16 @@ void main() {
 
   // One soft light sweeps along the wall.
   float sweep = exp(-pow((angle - sin(time * 0.35) * 1.3) * 1.5, 2.0));
-  shade = 0.115 + hash(id + 3.0) * 0.085 + sweep * (0.16 + hash(id + 5.0) * 0.22) + gone * 0.5;
-  if (ghost > 0.5) shade = 0.08;
-  fade = 1.0 - smoothstep(0.93, 1.0, gone);
+  shade = 0.46 + hash(id + 3.0) * 0.2 + sweep * (0.3 + hash(id + 5.0) * 0.2) + gone * 0.4 + near * 0.6;
+  // Once the one proof is whole, a ring of light runs back over the empty wall.
+  float reach = length(home.xy * vec2(1.0, 1.5)) - ring * 5.5;
+  if (ghost > 0.5) shade = 0.11 + exp(-reach * reach * 1.1) * exp(-ring * 0.8) * 0.85;
+  fade = (1.0 - smoothstep(0.93, 1.0, gone)) * built;
+
+  // Neighbors share a color, so the wall reads as drifts and not as confetti.
+  float down = row / ${ROWS}.0;
+  float drift = column / ${COLUMNS}.0 * 3.0 + sin(down * 3.1 + column / ${COLUMNS}.0 * 6.28318) * 0.22 + (hash(id + 11.0) - 0.5) * 0.34;
+  tint = palette[int(fract(drift) * ${COLORS.length}.0)];
   at = corner;
   fine = id;
 }`;
@@ -57,6 +82,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 at;
 in float shade, fade, fine;
+in vec3 tint;
 uniform float ghost;
 out vec4 color;
 
@@ -78,8 +104,8 @@ void main() {
   ink *= inside.x * inside.y * (1.0 - smoothstep(0.04, 0.12, soft)) * (1.0 - ghost);
 
   float rim = smoothstep(-0.09 - soft, -0.02, edge);
-  float light = shade * (1.0 + at.y * 0.16) + rim * shade * 0.55 + ink * (0.05 + shade * 0.6);
-  color = vec4(vec3(light * 0.985, light * 0.99, light * 1.03), 1.0) * cover * fade;
+  vec3 light = tint * min(shade, 1.05) * (1.0 + at.y * 0.1 - ink * 0.5) + rim * shade * 0.14;
+  color = vec4(light, 1.0) * cover * fade;
 }`;
 
 /**
@@ -117,10 +143,13 @@ export function foldProofs(canvas: HTMLCanvasElement, onChange: (merged: number,
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const uniform = Object.fromEntries(
-    ["time", "merged", "aspect", "zoom", "ghost", "pointer"].map((name) => [name, gl.getUniformLocation(program, name)]),
+    ["time", "merged", "aspect", "zoom", "ghost", "pointer", "hand", "arrive", "ring", "palette"].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
 
+  gl.uniform3fv(uniform.palette, channels);
+
   let target = 0;
+  let landed = -1e6; // When the one proof was last whole.
   let merged = 0;
   let changed = performance.now();
   let last = changed;
@@ -128,6 +157,7 @@ export function foldProofs(canvas: HTMLCanvasElement, onChange: (merged: number,
   let frame = 0;
   let visible = true;
   const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
+  const hand = { x: 9, y: 9 };
 
   function resize() {
     const scale = Math.min(devicePixelRatio, 2);
@@ -145,6 +175,9 @@ export function foldProofs(canvas: HTMLCanvasElement, onChange: (merged: number,
     gl.uniform1f(uniform.aspect, aspect);
     gl.uniform1f(uniform.zoom, 1.9);
     gl.uniform2f(uniform.pointer, pointer.x, pointer.y);
+    gl.uniform2f(uniform.hand, hand.x * aspect, hand.y);
+    gl.uniform1f(uniform.arrive, still.matches ? 1 : Math.min(1, clock / ARRIVE_MS));
+    gl.uniform1f(uniform.ring, still.matches ? 100 : (clock - landed) / 1000);
     for (const ghost of [1, 0]) {
       gl.uniform1f(uniform.ghost, ghost);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, TOTAL);
@@ -159,7 +192,9 @@ export function foldProofs(canvas: HTMLCanvasElement, onChange: (merged: number,
     clock += passed;
     if (now - changed > MERGE_MS + (target ? ONE_MS : WALL_MS)) flip(now);
     const pace = passed / MERGE_MS;
+    const before = merged;
     merged = target ? Math.min(1, merged + pace) : Math.max(0, merged - pace * 1.25);
+    if (before < 0.93 && merged >= 0.93) landed = clock;
     pointer.x += (pointer.toX - pointer.x) * 0.05;
     pointer.y += (pointer.toY - pointer.y) * 0.05;
     draw();
@@ -193,6 +228,9 @@ export function foldProofs(canvas: HTMLCanvasElement, onChange: (merged: number,
   addEventListener("pointermove", (event) => {
     pointer.toX = (event.clientX / innerWidth) * 2 - 1;
     pointer.toY = (event.clientY / innerHeight) * 2 - 1;
+    const box = canvas.getBoundingClientRect();
+    hand.x = ((event.clientX - box.left) / box.width) * 2 - 1;
+    hand.y = 1 - ((event.clientY - box.top) / box.height) * 2;
   }, { passive: true });
   resize();
   start();

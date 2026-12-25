@@ -7,11 +7,12 @@ import { drawSquares } from "./squares.js";
 
 const LIVE_PAYMENTS = 3;
 const PROOF_BYTES = 6208;
+const FILL_MS = 1400;
 // Both fields are the same size, so the empty squares are the proofs nobody has to check.
 const FIELD = { columns: 50, rows: 20 };
 
-const separateSquares = drawSquares($<HTMLCanvasElement>("separate-squares"), { ...FIELD, shade: 0.62 });
-const oneSquares = drawSquares($<HTMLCanvasElement>("one-squares"), FIELD);
+const separateSquares = drawSquares($<HTMLCanvasElement>("separate-squares"), FIELD);
+const oneSquares = drawSquares($<HTMLCanvasElement>("one-squares"), { ...FIELD, color: "#fff" });
 
 let record: Block | null = null;
 let view: View | null = null;
@@ -161,6 +162,27 @@ server.onUpdate(game.view, {}, (next) => {
   else drawButtons();
 });
 
+/** The first time the result comes into view, its squares fill in. The times stay as measured. */
+function fillIn(run: Block) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  separateSquares({ count: run.payments, lit: 0 });
+  new IntersectionObserver(([entry], watch) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    const start = performance.now();
+    const tick = (now: number) => {
+      if (mode !== "record") return;
+      const part = Math.min(1, Math.max(0, now - start) / FILL_MS);
+      separateSquares({ count: run.payments, lit: run.payments * (1 - (1 - part) ** 3) });
+      if (part < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }, { threshold: 0.4 }).observe($("separate-squares"));
+}
+
 record = await fetch("/record.json").then((response) => response.json())
   .then((block: Recorded) => onEveryCore(block)).catch(() => null);
-if (mode === "record") showRecord();
+if (mode === "record") {
+  showRecord();
+  if (record) fillIn(record);
+}

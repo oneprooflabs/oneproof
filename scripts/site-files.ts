@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { sprite } from "./icon-sprite.ts";
 
-const modules = ["benchmark", "copy", "docs", "dom", "format", "home", "icons", "merge-tree", "proofs", "scramble", "server", "speed-chart", "squares", "svg", "transfer"];
+const modules = ["benchmark", "colors", "copy", "docs", "dom", "format", "home", "icons", "merge-tree", "mosaic", "proofs", "scramble", "server", "speed-chart", "squares", "svg", "transfer"];
 const images = ["icon.png", "apple-icon.png", "og.jpg"];
 const fonts = ["inter.woff2"];
 
